@@ -22,8 +22,8 @@ import { chapters, opensTextFor } from '../data/chapters.mjs';
 const chapterZero = {
   name: 'Before the Letter',
   readoutTitle: 'Chapter Zero: Before the Letter',
-  opensText: 'Opens Fri, Dec 4',
-  live: false,
+  opensText: 'Open now',
+  live: true,
   audioUrl: '/media/chapter-zero.mp3',
 };
 
@@ -49,7 +49,7 @@ const dialTicks = stations.map((station, i) => ({
 }));
 ---
 
-<Layout title="Podcast — Don't Lose Your Way" description="Documentary-style stories for those who carry weight no one sees. Sometimes it helps to hear a voice that knows.">
+<Layout title="Podcast — Don't Lose Your Way" description="Documentary-style stories for those who carry weight no one sees. Sometimes it helps to hear a voice that knows." image="https://dontloseyourway.cc3po.com/media/podcast-cover.jpg">
   <div class="night-road">
     <section class="section">
       <div class="container prose">
@@ -58,6 +58,8 @@ const dialTicks = stations.map((station, i) => ({
 
         <h2>Don't Lose Your Way, with Carlos Cabrales</h2>
         <p>This is where the podcast is going: one voice — Carlos, telling his own story. Each episode opens with the same introduction, walks through one chapter of what he went through, and closes with what he is building toward next. New episodes will appear here as they are ready.</p>
+
+        <img class="podcast-cover" src="/media/podcast-cover.jpg" alt="Cover art for Don't Lose Your Way, with Carlos Cabrales — a straight valley road at dusk under a pink sky" width="3000" height="3000" />
 
         <Wayline />
 
@@ -182,6 +184,17 @@ const dialTicks = stations.map((station, i) => ({
 
   <style>
     .wayline { margin: 2.5rem auto 0.5rem; }
+
+    /* The show's canonical cover (Carlos's ruling, 2026-12-01): the dusk
+       valley-road artwork, same treatment family as the home hero image. */
+    .podcast-cover {
+      display: block;
+      width: min(300px, 78%);
+      height: auto;
+      margin: 2rem auto 0.5rem;
+      border-radius: 28px;
+      box-shadow: 0 0 60px rgba(207, 46, 79, 0.25);
+    }
 
     /* ——— The Night Road — this page's own theme ———
        A quiet listening room on a night road: a deepened ground, the wayline

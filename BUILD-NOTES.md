@@ -71,3 +71,23 @@ The Podcast page's chapter list is now the **Night Road Radio** (full record in 
 - The ON AIR lamp lights only from real audio `play` events — never hard-code it lit.
 - **Weekday correction (2026-11-26):** Dec 4, 2026 is a **Friday**, not a Thursday. The Radio Pass originally shipped/read "Thu, Dec 4"; the date never changed — only the weekday word was wrong. Corrected in `podcast.astro` (`opensText` + activation comment) and in the activation line above; see the correction note at the end of `qa/BUILD-REPORT.md`'s Radio Pass section.
 - The staging note above about Ep. 1 audio still stands; the Dec 7 release mechanic (dlyw-release-ch1) opens Chapter One the same way this pattern opens Chapter Zero.
+
+## Cover alignment pass (2026-12-01)
+
+Carlos ruled the **dusk-road (Valley road) cover canonical** for the podcast ("Keep the dusk-road cover that's live — make them consistent with this instead"). Podcast-facing alignment, artwork only, no copy changed:
+
+- `public/media/podcast-cover.jpg` — NEW: the canonical cover (copy of the 3000×3000 master, `~/workspace/content/cc3po/dontloseyourway-podcast/artwork/dlyw-cover-valley-road-3000.jpg`).
+- `src/layouts/Layout.astro` — new optional `image` prop (default: the existing hero.png URL); og:image + twitter:image use it. All non-podcast pages are unchanged.
+- `src/pages/podcast.astro` — passes the cover as its social image and displays it under the show intro (`.podcast-cover`).
+- Local build + QA verified 2026-12-01 (axe 0 violations at 390/1280; full record: `~/workspace/content/cc3po/dontloseyourway-podcast/VISUAL-CONSISTENCY-2026-12-01.md`). **Deploy is queued in the Dec 18 wave** (Netlify credits exhausted until Dec 18) — or rides the first earlier deploy from this tree (e.g. the Dec 4 Chapter Zero activation).
+- The homepage hero, site-wide og default, Wayline motif, and the "Night Road Radio" name are deliberately untouched: aligning the site's core identity to the dusk-road language is a design decision prepared as a proposal in the consistency record, awaiting Carlos's pick.
+
+## Hero + og alignment execution (2026-12-01)
+
+Carlos delegated the core-identity pick to the team; Lumen's desk accepted recommendation **(a) — hero becomes the cover** — with two conditions. Executed in this tree (full record in the consistency doc above):
+
+- `src/pages/index.astro` — hero image is now `/media/podcast-cover.jpg` (alt exactly "Don't Lose Your Way, with Carlos Cabrales", hero scale `min(340px, 84vw)`, same rounded/glow treatment). The H1 ("You are not the only one.", text unchanged) is now visually hidden with the **sr-only / visually-hidden clip pattern** (`.visually-hidden` utility in Layout.astro global styles: absolute, 1px, clip/clip-path, overflow hidden — **never display:none/visibility:hidden**), so it stays in the DOM and the accessibility tree; the cover's baked-in title is the visible title, no duplication.
+- `src/layouts/Layout.astro` — the default `image` prop (og:image + twitter:image for every page without its own) changed from hero.png to the dusk-road cover. Podcast page override verified intact. `public/media/hero.png` (Night Road mark) is now unreferenced by every built page but stays on disk — do not delete it; it is the kept alternate.
+- QA: production build (18 pages) + Playwright Firefox/axe — 0 violations at 390/1280, H1 + hero verified in the accessibility tree (aria snapshot), no overflow; script `~/workspace/fleet-ci/tmp-dlyw-hero-qa.mjs`, shots in `qa/shots/hero-cover-home-{390,1280}.png`.
+- Housekeeping: `~/workspace/sites/dontloseyourway-astro/STALE.md` now marks that folder as not-the-source and records its unique asset (pin logo, `public/images/dlyw-pin-logo.jpg`). Nothing deleted.
+- **Deploy: source-only.** Rides the first deploy from this tree (Dec 4 Chapter Zero activation or the Dec 18 Netlify wave). The Wayline motif and the "Night Road Radio" name are deferred to the Friday gate — do not rename/retheme them before that ruling.
