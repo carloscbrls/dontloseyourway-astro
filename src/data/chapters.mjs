@@ -20,9 +20,9 @@ export const chapters = [
     numberWord: 'One',
     title: 'The Letter',
     slug: 'the-letter',
-    status: 'staged',
+    status: 'released',
     releaseDate: '2026-12-07',
-    audioUrl: null,
+    audioUrl: 'https://media.transistor.fm/0316078d/9b6500ef.mp3',
     duration: '11:13',
     description:
       'November 2024: the letter he wrote and hoped no one would ever have to read; believing he was a burden; still here.',
@@ -99,12 +99,14 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  *  staged chapter (the radio pass, 2026-11-26). Same date table, same
  *  formatting as the status line below; the two must never drift. */
 export function opensTextFor(chapter) {
+  if (chapter.status === 'released') return 'Open now';
   if (!chapter.releaseDate) return 'Opens on its release date';
   const [y, m, d] = chapter.releaseDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   return `Opens ${WEEKDAYS[dt.getUTCDay()]}, ${MONTHS[m - 1]} ${d}`;
 }
 export function statusTextFor(chapter) {
+  if (chapter.status === 'released') return 'Released — open now';
   if (!chapter.releaseDate) return 'Staged — opens on its release date';
   const opens = opensTextFor(chapter);
   return `Staged — ${opens.charAt(0).toLowerCase()}${opens.slice(1)}`;

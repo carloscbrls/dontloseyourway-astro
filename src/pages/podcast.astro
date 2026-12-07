@@ -113,6 +113,14 @@ const dialTicks = stations.map((station, i) => ({
             </div>
           )}
 
+          {chapters.filter((chapter) => chapter.status === 'released' && chapter.audioUrl).map((chapter) => (
+            <div class="radio-player">
+              <audio id={`chapter-${chapter.slug}-audio`} controls preload="metadata" src={chapter.audioUrl}>
+                Your browser does not support the audio element.
+              </audio>
+            </div>
+          ))}
+
           <div class="presets" role="group" aria-label="Mile marker stations">
             {stations.map((station, i) => (
               <button
@@ -172,13 +180,17 @@ const dialTicks = stations.map((station, i) => ({
     buttons.forEach((button, i) => button.addEventListener('click', () => selectStation(i)));
 
     // The ON AIR lamp lights only while real audio is actually playing
-    // (Chapter Zero's player exists only once its station goes live).
-    const audio = document.getElementById('chapter-zero-audio');
+    // (a station's player exists only once that station goes live:
+    // Chapter Zero's, and each released chapter's).
     const lamp = document.getElementById('onair-lamp');
-    if (audio && lamp) {
-      audio.addEventListener('play', () => lamp.classList.add('is-live'));
-      audio.addEventListener('pause', () => lamp.classList.remove('is-live'));
-      audio.addEventListener('ended', () => lamp.classList.remove('is-live'));
+    const players = [...document.querySelectorAll('.radio audio')];
+    if (lamp && players.length) {
+      const syncLamp = () => lamp.classList.toggle('is-live', players.some((player) => !player.paused && !player.ended));
+      players.forEach((player) => {
+        player.addEventListener('play', syncLamp);
+        player.addEventListener('pause', syncLamp);
+        player.addEventListener('ended', syncLamp);
+      });
     }
   </script>
 
@@ -427,7 +439,8 @@ const dialTicks = stations.map((station, i) => ({
       transform: translateY(-1px);
     }
 
-    /* Chapter Zero's player — rendered only when the station is live. */
+    /* Station players — each rendered only when its station is live
+       (Chapter Zero live, or a chapter released with an audio URL). */
     .radio-player { margin-top: 1rem; }
     .radio-player audio { width: 100%; }
 
