@@ -9,10 +9,10 @@
  *    except the Talkspace link annotation, which becomes the real link the
  *    original page carries (href: talkspace.com — the Impact affiliate URL
  *    lives only in the Bolt source; flagged in the build report).
- *  - ONE deliberate standardization, directed in the migration brief and
- *    flagged for Carlos's ratification: Crisis Text Line keyword HOME -> TALK
- *    (the Village standard wording, per Quill's site guidance, Nov 22 2026).
- *    Every other word is untouched.
+ *  - Crisis Text Line keyword: the inventory's HOME wording stands as-is.
+ *    A Phase 1 standardization briefly converted HOME -> TALK; Carlos's
+ *    Dec 7, 2026 estate-wide ruling settled the keyword as HOME, and the
+ *    conversion was removed Dec 9, 2026. Every word is carried untouched.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -61,8 +61,6 @@ function mdToHtml(md) {
       }
       continue;
     }
-    // Deliberate standardization (flagged): HOME -> TALK.
-    line = line.replace(/HOME to 741741/g, 'TALK to 741741');
     const tt = line.trim();
     if (tt.startsWith('### ')) { closeList(); out.push(`<h3>${inline(tt.slice(4))}</h3>`); continue; }
     if (tt.startsWith('## ')) {
