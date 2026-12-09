@@ -1,0 +1,52 @@
+---
+// Newsletter signup — MailerLite embedded form "DLYW — Newsletter Signup"
+// (form 206418531665839116, embed rQ9DLZ), created 2026-12-09 on Carlos's
+// order. A submission joins the MailerLite group "DLYW — Newsletter"
+// (206418526185981194) — the door for the Don't Lose Your Way newsletter
+// (weekly Thursdays through the chapter run; Carlos approved 2026-12-07).
+//
+// The heading and note here are functional only. The form's own internal
+// text lives in MailerLite's builder and is Carlos's to word (same standing
+// note as the Academy form). The host-scoped CSP rule for this hostname
+// carries the MailerLite allowances the embed needs (added 2026-12-09,
+// mirroring the Academy rule).
+//
+// STATUS 2026-12-09: NOT YET WIRED INTO ANY PAGE. The API-created form
+// shell has no designed content yet (its embed payload returns an empty
+// template), so the embed renders nothing until the form's content is
+// built once in the MailerLite dashboard builder (form 206418531665839116).
+// The moment that lands, wire this component into index.astro and
+// podcast.astro (import + one tag each), redeploy, and live-verify the
+// rendered form. Full record: BUILD-NOTES.md, 2026-12-09 additions entry.
+---
+
+<div class="newsletter-signup">
+  <h2>Get the chapters by email</h2>
+  <p class="newsletter-note">One email a week while the chapters run.</p>
+  <div class="ml-embedded" data-form="rQ9DLZ"></div>
+</div>
+
+<!-- MailerLite Universal -->
+<script is:inline>
+  (function(w,d,e,u,f,l,n){w[f]=w[f]||function(){(w[f].q=w[f].q||[])
+  .push(arguments);},l=d.createElement(e),l.async=1,l.src=u,
+  n=d.getElementsByTagName(e)[0],n.parentNode.insertBefore(l,n);})
+  (window,document,'script','https://assets.mailerlite.com/js/universal.js','ml');
+  ml('account', '2823313');
+</script>
+<!-- End MailerLite Universal -->
+
+<style>
+  .newsletter-signup {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    padding: 1.5rem;
+    margin: 2rem 0;
+  }
+  .newsletter-signup h2 { margin-top: 0; }
+  .newsletter-note { margin-bottom: 1.25rem; }
+  /* Fleet mobile standard: MailerLite's own submit control ships under
+     44px tall; hold it to the site's tap-target floor. */
+  .newsletter-signup :global(.ml-embedded button) { min-height: 44px; }
+</style>

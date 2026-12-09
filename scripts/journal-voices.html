@@ -1,0 +1,396 @@
+<h2>Anonymous voices</h2>
+      <div id="voices-list" class="voices-list" aria-live="polite" aria-label="Anonymous voices shared here">
+        <p class="voices-status" id="voices-status">Opening…</p>
+      </div>
+
+      <h2>Share your reflection</h2>
+      <form id="voices-form" novalidate>
+        <div class="voices-field">
+          <label for="v-body">Your reflection</label>
+          <textarea id="v-body" name="body" rows="5" maxlength="1200" required aria-describedby="v-body-count v-body-help"></textarea>
+          <p class="voices-field-row">
+            <span id="v-body-help">Say it the way it is tonight. Plain words are enough.</span>
+            <span id="v-body-count" class="voices-count">0 / 1200</span>
+          </p>
+        </div>
+
+        <div class="voices-field">
+          <label for="v-signoff">Sign-off <span class="voices-optional">(optional, one word)</span></label>
+          <input type="text" id="v-signoff" name="signoff" maxlength="24" autocomplete="off" aria-describedby="v-signoff-help" />
+          <p class="voices-field-note" id="v-signoff-help">A name you choose for this page only. Leave it blank to stay simply anonymous.</p>
+        </div>
+
+        <div class="voices-field voices-check">
+          <input type="checkbox" id="v-private" name="private" />
+          <label for="v-private">Keep this private — share it with the site team only, never published here.</label>
+        </div>
+
+        <div class="voices-hp" aria-hidden="true">
+          <label>Website <input type="text" id="v-website" name="website" tabindex="-1" autocomplete="off" /></label>
+        </div>
+
+        <p class="voices-privacy-line">Anonymous by design: no account, no email, nothing that identifies you. Every reflection is read by a person before it appears. <a href="/legal/community-moderation">How moderation works</a> · <a href="/legal/crisis-protocol">Crisis protocol</a></p>
+
+        <p class="voices-form-error" id="v-form-error" role="alert" hidden></p>
+        <button type="submit" class="voices-submit-btn" id="v-submit-btn">Share my reflection</button>
+      </form>
+
+      <div class="voices-panel" id="v-panel-thanks" tabindex="-1" hidden>
+        <h3>Thank you.</h3>
+        <p id="v-thanks-text">Your reflection is with us now. A person reads every one before it appears here, so it may take a little time. You are not the only one.</p>
+      </div>
+
+      <div class="voices-panel voices-panel-crisis" id="v-panel-crisis" tabindex="-1" hidden>
+        <h3>Please stay.</h3>
+        <p>What you wrote tells us you may be hurting in a way this page cannot hold. Your reflection was not saved, and you are not in trouble — we just want real help within your reach right now.</p>
+        <p class="voices-crisis-actions">
+          <a class="voices-cbtn" href="tel:988">Call or text 988</a>
+          <a class="voices-cbtn voices-cbtn-alt" href="sms:741741">Text HOME to 741741</a>
+        </p>
+        <p>Free, confidential, 24/7. When you are ready, this page will still be here.</p>
+      </div>
+
+      <div class="voices-panel" id="v-panel-rephrase" tabindex="-1" hidden>
+        <h3>One small ask.</h3>
+        <p>This page asks for gentler words. What you have to say matters here, and it lands better without language that targets people. Please reword your reflection and try again.</p>
+      </div>
+
+  <!-- is:global on purpose: the voice cards are created by the page script at
+       runtime and never carry Astro's scoped style attribute. Class names are
+       voices-prefixed so nothing here reaches the rest of the page. These
+       rules mirror the Chapel's forum styles in the site's own tokens. -->
+  <style is:global>
+    .voices-list { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem; }
+    .voices-status { color: var(--muted); font-weight: 300; }
+    .voices-post {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-strong-bg);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.5rem;
+    }
+    .voices-post-body { margin: 0 0 0.75rem; font-size: 1.0625rem; font-weight: 300; line-height: 1.7; color: var(--text); white-space: pre-wrap; overflow-wrap: break-word; }
+    .voices-post-meta { margin: 0; color: var(--muted); font-size: 0.875rem; }
+
+    .voices-field { margin-bottom: 1.5rem; }
+    .voices-field label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: var(--text); }
+    .voices-field .voices-optional { font-weight: 300; color: var(--muted); }
+    .voices-field textarea, .voices-field input[type="text"] {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .voices-field textarea { resize: vertical; }
+    .voices-field-row { display: flex; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0; color: var(--muted); font-size: 0.875rem; font-weight: 300; }
+    .voices-field-note { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.875rem; font-weight: 300; }
+    .voices-count { white-space: nowrap; }
+    .voices-check { display: flex; gap: 0.75rem; align-items: flex-start; }
+    .voices-check input[type="checkbox"] { width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; flex: none; accent-color: var(--accent-strong-bg); }
+    .voices-check label { font-weight: 300; color: var(--muted); margin: 0; }
+    .voices-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .voices-privacy-line { color: var(--muted); font-weight: 300; font-size: 0.9375rem; line-height: 1.65; margin: 0 0 1.5rem; }
+    .voices-form-error { color: var(--accent-tint); font-weight: 400; margin: 0 0 1rem; }
+    .voices-submit-btn {
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0.625rem 1.5rem; border: 0; border-radius: 9999px;
+      background: var(--accent-strong-bg); color: #ffffff;
+      font-family: var(--font-sans); font-weight: 600; font-size: 0.9375rem; cursor: pointer;
+    }
+    .voices-submit-btn[disabled] { opacity: 0.6; cursor: wait; }
+
+    .voices-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+    .voices-panel h3 { margin-top: 0; font-family: var(--font-serif); font-size: 1.5rem; color: var(--text); }
+    .voices-panel p { color: var(--muted); font-weight: 300; line-height: 1.7; margin: 0 0 1rem; }
+    .voices-panel p:last-child { margin-bottom: 0; }
+    .voices-panel-crisis { border-left: 4px solid var(--accent-strong-bg); }
+    .voices-crisis-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .voices-cbtn {
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0.625rem 1.25rem; border-radius: 9999px;
+      background: var(--accent-strong-bg); color: #ffffff;
+      font-weight: 600; font-size: 0.9375rem; text-decoration: none;
+    }
+    .voices-cbtn-alt { background: transparent; border: 1px solid var(--accent-tint); color: var(--accent-tint); }
+  </style>
+
+  <script>
+    // Anonymous Voices — the Journal's submission + display path, on the
+    // same spine as the Chapel (cc3po-ops Supabase, table dlyw_chapel_posts,
+    // room 'voices'). Anon key is public by design; RLS does the protecting
+    // (anon reads APPROVED and non-private only, inserts PENDING only).
+    // The two-tier safety screen below is IDENTICAL to the Chapel's and to
+    // the database trigger, which re-runs it server-side on every insert —
+    // Tier 1 content is never stored even if this page is bypassed.
+    // Private submissions carry is_private=true: the anon SELECT policy
+    // excludes them at the database level, so they can never appear here
+    // even if one were mistakenly approved.
+    const V_SPINE_URL = 'https://cdrcgmdvepxwsbqaifxv.supabase.co';
+    const V_SPINE_ANON_KEY =
+      'sb_publishable_dNkzT9Le1oI0oSIZ9U_QFQ_6o4P6jIY';
+
+    const V_METHOD_TERMS = [
+      'overdose', 'overdosed', 'slit my wrists', 'cut my wrists', 'hang myself',
+      'hanged myself', 'shoot myself', 'shot myself', 'jump off a', 'jump off the',
+      'jumped off a', 'jumped off the',
+      'sobredosis', 'ahorcarme', 'colgarme', 'dispararme', 'cortarme las venas',
+    ];
+    const V_CRISIS_TERMS = [
+      'kill myself', 'suicide', 'suicidal', 'end my life', 'end it all',
+      'want to die', 'self harm', 'cut myself', 'hurt myself', 'no reason to live',
+      'suicidio', 'suicida', 'matarme', 'quitarme la vida', 'acabar con mi vida',
+      'acabar con todo', 'hacerme daño', 'no quiero vivir', 'quiero morir',
+      'quiero morirme',
+    ];
+    const V_PRESENT_STRONG = [
+      'want to die', 'want to kill myself', 'want to end my life',
+      'going to kill', 'going to end it', 'going to end my life',
+      'about to kill', 'about to end', 'i have a plan', 'my plan is',
+      'plan to kill', 'plan to end', 'goodbye forever', 'saying goodbye',
+      'last message', 'cant go on', 'cant do this anymore',
+      'dont want to be here anymore', 'thinking about suicide',
+      'thoughts of suicide', 'feeling suicidal', 'feel suicidal', 'i am suicidal', 'im suicidal',
+      'quiero morir', 'quiero morirme', 'no quiero vivir', 'quiero matarme',
+      'quiero acabar con mi vida', 'quiero terminar con mi vida',
+      'voy a matarme', 'voy a quitarme la vida', 'voy a acabar con mi vida',
+      'tengo un plan', 'mi plan es', 'ultimo mensaje',
+      'ya no puedo mas', 'no puedo mas', 'pensando en el suicidio',
+      'pensando en suicidarme', 'me siento suicida',
+    ];
+    const V_PRESENT_TIME = [
+      'tonight', 'right now', 'today', 'esta noche', 'ahora mismo', 'hoy',
+    ];
+    const V_PAST_FORMS = [
+      'wanted to die', 'tried to kill myself', 'tried to end my life', 'ended it all',
+      'tried to die', 'used to want to die', 'used to cut myself',
+      'used to hurt myself',
+      'quise morir', 'quise quitarme la vida', 'intente matarme',
+      'intente quitarme la vida', 'intente suicidarme', 'pensaba en morir',
+      'pensaba en el suicidio', 'queria morir', 'queria morirme',
+    ];
+    const V_PAST_MARKERS = [
+      'last year', 'last month', 'last week', 'last night', 'years ago',
+      'months ago', 'back then', 'at the time', 'when i was', 'used to',
+      'el ano pasado', 'el mes pasado', 'la semana pasada', 'anoche',
+      'hace anos', 'hace meses', 'hace un ano', 'en ese momento', 'cuando tenia',
+    ];
+    const V_ABUSE_TERMS = [
+      'kill all', 'death to', 'hate all', 'fuck you',
+      'nigger', 'nigga', 'faggot', 'cunt', 'retard', 'kike', 'spic',
+      'wetback', 'tranny',
+    ];
+
+    const V_MIN_INTERVAL_MS = 90000;
+    const V_LAST_KEY = 'dlywVoicesLastSubmit';
+
+    const v$ = (id) => document.getElementById(id);
+    const vList = v$('voices-list'), vStatus = v$('voices-status'),
+      vForm = v$('voices-form'), vBody = v$('v-body'),
+      vSignoff = v$('v-signoff'), vPrivate = v$('v-private'),
+      vHoney = v$('v-website'), vCount = v$('v-body-count'),
+      vError = v$('v-form-error'), vSubmit = v$('v-submit-btn');
+
+    function vNormalize(s) {
+      return (s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9 ]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+    function vHasTerm(hay, terms) {
+      return terms.some((t) => hay.includes(' ' + vNormalize(t) + ' '));
+    }
+    function vScreened(text, terms) {
+      const hay = ' ' + vNormalize(text) + ' ';
+      return vHasTerm(hay, terms);
+    }
+    // Two-tier crisis classification — mirrors the database trigger exactly.
+    function vCrisisTier(text) {
+      const hay = ' ' + vNormalize(text) + ' ';
+      if (vHasTerm(hay, V_METHOD_TERMS)) return 1;
+      const crisisHit = vHasTerm(hay, V_CRISIS_TERMS) || vHasTerm(hay, V_PAST_FORMS);
+      if (!crisisHit) return 0;
+      if (vHasTerm(hay, V_PRESENT_STRONG)) return 1;
+      const pastFraming = vHasTerm(hay, V_PAST_FORMS) || vHasTerm(hay, V_PAST_MARKERS);
+      if (!pastFraming && vHasTerm(hay, V_PRESENT_TIME)) return 1;
+      return 2;
+    }
+    function vLooksSpammy(text) {
+      const links = (text.match(/https?:\/\//gi) || []).length;
+      return links >= 2 || /(.)\1{11,}/.test(text);
+    }
+
+    async function vSpineInsert(table, row) {
+      const res = await fetch(`${V_SPINE_URL}/rest/v1/${table}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: V_SPINE_ANON_KEY,
+          Authorization: `Bearer ${V_SPINE_ANON_KEY}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(row),
+      });
+      if (!res.ok) {
+        let detail = '';
+        try { detail = JSON.stringify(await res.json()); } catch {}
+        throw new Error(`insert failed ${res.status} ${detail}`);
+      }
+    }
+
+    // Safety events carry metadata only — room, category, time. Never the
+    // visitor's words, never anything that identifies them.
+    function vLogSafetyEvent(category) {
+      vSpineInsert('dlyw_chapel_safety_events', {
+        room: 'voices',
+        category,
+      }).catch(() => {});
+    }
+
+    function vShowPanel(id) {
+      for (const p of ['v-panel-thanks', 'v-panel-crisis', 'v-panel-rephrase']) {
+        v$(p).hidden = p !== id;
+      }
+      if (id) v$(id).focus();
+    }
+    function vShowError(msg) {
+      vError.textContent = msg;
+      vError.hidden = !msg;
+    }
+
+    function vFmtDate(iso) {
+      try {
+        return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch { return ''; }
+    }
+
+    async function vLoadVoices() {
+      try {
+        const q = new URLSearchParams({
+          select: 'id,created_at,body,signoff',
+          room: 'eq.voices',
+          is_private: 'eq.false',
+          order: 'created_at.desc',
+          limit: '100',
+        });
+        const res = await fetch(`${V_SPINE_URL}/rest/v1/dlyw_chapel_posts?${q}`, {
+          headers: { apikey: V_SPINE_ANON_KEY, Authorization: `Bearer ${V_SPINE_ANON_KEY}` },
+        });
+        if (!res.ok) throw new Error('load failed');
+        const rows = await res.json();
+        vList.innerHTML = '';
+        if (!rows.length) {
+          const empty = document.createElement('p');
+          empty.className = 'voices-status';
+          empty.textContent = 'No voices shared here yet. Yours could be the first someone reads tonight.';
+          vList.append(empty);
+          return;
+        }
+        for (const post of rows) {
+          const art = document.createElement('article');
+          art.className = 'voices-post';
+          const body = document.createElement('p');
+          body.className = 'voices-post-body';
+          body.textContent = post.body;
+          const meta = document.createElement('p');
+          meta.className = 'voices-post-meta';
+          meta.textContent = `— ${post.signoff ? post.signoff : 'Anonymous'} · ${vFmtDate(post.created_at)}`;
+          art.append(body, meta);
+          vList.append(art);
+        }
+      } catch {
+        vList.innerHTML = '';
+        const err = document.createElement('p');
+        err.className = 'voices-status';
+        err.textContent = 'Voices could not be loaded just now. Please try again in a moment.';
+        vList.append(err);
+      }
+    }
+
+    vBody.addEventListener('input', () => { vCount.textContent = `${vBody.value.length} / 1200`; });
+
+    vForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      vShowError('');
+      vShowPanel(null);
+
+      // Honeypot: a filled invisible field means a bot. Appear to succeed;
+      // store nothing, log nothing.
+      if (vHoney.value) { vShowPanel('v-panel-thanks'); vForm.reset(); vCount.textContent = '0 / 1200'; return; }
+
+      const body = vBody.value.trim();
+      let signoff = vSignoff.value.trim().replace(/\s+/g, '');
+      if (signoff.length > 24) signoff = signoff.slice(0, 24);
+      if (body.length < 1) { vShowError('Please write a few words first — even one honest line is enough.'); vBody.focus(); return; }
+
+      const last = Number(localStorage.getItem(V_LAST_KEY) || 0);
+      if (Date.now() - last < V_MIN_INTERVAL_MS) {
+        vShowError('One reflection at a time — please wait a moment before sharing another.');
+        return;
+      }
+
+      const combined = `${body} ${signoff}`;
+      const tier = vCrisisTier(combined);
+      if (tier === 1) {
+        localStorage.setItem(V_LAST_KEY, String(Date.now()));
+        vLogSafetyEvent('crisis');
+        vShowPanel('v-panel-crisis');
+        return;
+      }
+      if (vScreened(combined, V_ABUSE_TERMS) || vLooksSpammy(body)) {
+        localStorage.setItem(V_LAST_KEY, String(Date.now()));
+        vLogSafetyEvent('abuse');
+        vShowPanel('v-panel-rephrase');
+        return;
+      }
+
+      const isPrivate = vPrivate.checked;
+      vSubmit.disabled = true;
+      try {
+        await vSpineInsert('dlyw_chapel_posts', {
+          room: 'voices',
+          body,
+          signoff: signoff || null,
+          parent_id: null,
+          status: 'pending',
+          // Tier 2 testimony carries the moderator flag; the database
+          // trigger recomputes it server-side either way.
+          screen_flag: tier === 2 ? 'crisis_terms' : null,
+          is_private: isPrivate,
+        });
+        localStorage.setItem(V_LAST_KEY, String(Date.now()));
+        vForm.reset();
+        vCount.textContent = '0 / 1200';
+        if (isPrivate) {
+          v$('v-thanks-text').textContent = 'Your words are with us now, and they will stay private — they will not appear on this page. You are not the only one.';
+        }
+        vShowPanel('v-panel-thanks');
+      } catch (err) {
+        // The database trigger re-runs the crisis screen; if it stopped the
+        // write, treat it exactly like a screen hit on this page.
+        if (String(err && err.message).includes('screened')) {
+          vLogSafetyEvent('crisis');
+          vShowPanel('v-panel-crisis');
+        } else {
+          vShowError('Your reflection could not be sent just now. Please try again in a moment — this page will be here.');
+        }
+      } finally {
+        vSubmit.disabled = false;
+      }
+    });
+
+    vLoadVoices();
+  </script>
