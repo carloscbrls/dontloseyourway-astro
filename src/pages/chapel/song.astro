@@ -1,0 +1,429 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Wayline from '../../components/Wayline.astro';
+import { CHAPEL_DOOR_URL, TURNSTILE_SITE_KEY } from '../../data/lyric-chapel.mjs';
+---
+
+<Layout title="Turn Feelings into a Song — Don't Lose Your Way" description="The lyric-making Chapel: write a few words about what you are feeling and hear them come back as a song draft. A creative reflection tool — not therapy. Nothing you type here is stored.">
+  <section class="section">
+    <div class="container prose">
+      <h1>Turn feelings into a song</h1>
+      <p class="breath" id="breath">Breathe. You&rsquo;re still held.</p>
+      <p>A creative space where visitors can write a few words about what they are feeling and transform those emotions into phrases, lyrics, or songs.</p>
+      <p>This is a creative reflection tool &mdash; not therapy.</p>
+    </div>
+
+    <div class="container">
+      <Wayline />
+    </div>
+
+    <div class="container">
+      <form id="song-form" class="song-card" novalidate>
+        <p class="moodline" id="moodline" aria-live="polite"></p>
+
+        <div class="field">
+          <span class="field-label" id="feelings-label">What are you feeling? (pick up to 3)</span>
+          <div class="chips" id="feelings" role="group" aria-labelledby="feelings-label"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-label" id="voice-label">Voice</span>
+          <div class="chips" id="voice" role="group" aria-labelledby="voice-label">
+            <button type="button" class="chip" data-v="I" aria-pressed="true">I</button>
+            <button type="button" class="chip" data-v="You" aria-pressed="false">You</button>
+            <button type="button" class="chip" data-v="We" aria-pressed="false">We</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label" id="language-label">Language</span>
+          <div class="chips" id="language" role="group" aria-labelledby="language-label">
+            <button type="button" class="chip" data-v="English" aria-pressed="true">English</button>
+            <button type="button" class="chip" data-v="Spanish" aria-pressed="false">Spanish</button>
+            <button type="button" class="chip" data-v="Spanglish" aria-pressed="false">Spanglish</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-happened">What happened today?</label>
+          <textarea id="f-happened" rows="3" maxlength="600"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-wish">What do you wish someone understood?</label>
+          <textarea id="f-wish" rows="3" maxlength="600"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="f-need">What do you need right now?</label>
+          <textarea id="f-need" rows="3" maxlength="600"></textarea>
+        </div>
+
+        <div class="field">
+          <span class="field-label" id="tone-label">Tone</span>
+          <div class="chips" id="tone" role="group" aria-labelledby="tone-label">
+            <button type="button" class="chip" data-v="clean" aria-pressed="true">Clean</button>
+            <button type="button" class="chip" data-v="authentic" aria-pressed="false">Authentic</button>
+          </div>
+        </div>
+
+        <div class="field check-field">
+          <input type="checkbox" id="f-spiritual" />
+          <label for="f-spiritual">Spiritual tone</label>
+        </div>
+
+        <div class="ts-box" id="ts-box"></div>
+
+        <button type="submit" class="submit-btn" id="go-btn">Turn it into lyrics</button>
+        <p class="status" id="status" aria-live="polite"></p>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+
+        <div class="panel panel-crisis" id="panel-crisis" tabindex="-1" hidden>
+          <h3>Please stay.</h3>
+          <p id="safety-msg"></p>
+          <p class="crisis-actions">
+            <a class="cbtn" href="tel:988">Call or text 988</a>
+            <a class="cbtn cbtn-alt" href="sms:741741">Text HOME to 741741</a>
+          </p>
+          <p>Free, confidential, 24/7. You can also reach the Lifeline at <a href="https://988lifeline.org" target="_blank" rel="noopener noreferrer">988lifeline.org</a>. When you are ready, this room will still be here.</p>
+        </div>
+
+        <div class="panel" id="panel-unavailable" tabindex="-1" hidden>
+          <p id="unavail-msg">The songwriting tool isn&rsquo;t answering right now. Please try again in a little while.</p>
+          <p class="crisis-actions">
+            <a class="cbtn" href="tel:988">Call or text 988</a>
+            <a class="cbtn cbtn-alt" href="sms:741741">Text HOME to 741741</a>
+          </p>
+          <p>Free, confidential, 24/7 &mdash; real help is right here, whether or not the song is.</p>
+        </div>
+
+        <div class="result" id="result" aria-live="polite"></div>
+
+        <p class="privacy-line">Nothing you type here is stored. <a href="/legal/ai-disclosure">How this tool works</a> &middot; <a href="/legal/crisis-protocol">Crisis protocol</a></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- is:global on purpose: the feeling chips and the song sections are
+       created by the page script at runtime and never carry Astro's scoped
+       style attribute. These styles ship only in this page's bundle. -->
+  <style is:global>
+    .breath {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--muted);
+      min-height: 1.6em;
+      transition: opacity 0.6s;
+    }
+    .song-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.75rem 1.5rem 2rem;
+      margin-top: 2.5rem;
+    }
+    .moodline {
+      text-align: center;
+      color: var(--muted);
+      font-style: italic;
+      font-weight: 300;
+      min-height: 1.5em;
+      margin: 0 0 1.25rem;
+    }
+    .field { margin-bottom: 1.5rem; }
+    .field label, .field .field-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+    .field textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; min-width: 44px;
+      padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 9999px;
+      background: transparent; color: var(--muted);
+      font-family: var(--font-sans); font-size: 0.9375rem; cursor: pointer;
+    }
+    .chip:hover { color: var(--text); background: var(--surface-2); }
+    .chip[aria-pressed="true"] { color: #ffffff; background: var(--accent-strong-bg); border-color: var(--accent-strong-bg); }
+    .check-field { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; }
+    .check-field input[type="checkbox"] {
+      width: 24px; height: 24px; flex: none; margin: 0;
+      accent-color: var(--accent-strong-bg);
+    }
+    .check-field label { margin: 0; font-weight: 400; }
+    .ts-box { min-height: 0; margin-bottom: 1.25rem; }
+    .ts-box:empty { margin-bottom: 0; }
+    .submit-btn {
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0.625rem 1.5rem; border: 0; border-radius: 9999px;
+      background: var(--accent-strong-bg); color: #ffffff;
+      font-family: var(--font-sans); font-weight: 600; font-size: 0.9375rem; cursor: pointer;
+    }
+    .submit-btn[disabled] { opacity: 0.6; cursor: wait; }
+    .status { color: var(--muted); font-weight: 300; font-size: 0.9375rem; text-align: center; margin: 1rem 0 0; min-height: 1.5em; }
+    .form-error { color: var(--accent-tint); font-weight: 400; margin: 1rem 0 0; }
+    .privacy-line { color: var(--muted); font-weight: 300; font-size: 0.9375rem; line-height: 1.65; margin: 1.75rem 0 0; }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+    .panel h3 { margin-top: 0; font-family: var(--font-serif); font-size: 1.5rem; color: var(--text); }
+    .panel p { color: var(--muted); font-weight: 300; line-height: 1.7; margin: 0 0 1rem; }
+    .panel p:last-child { margin-bottom: 0; }
+    .panel-crisis { border-left: 4px solid var(--accent-strong-bg); }
+    .crisis-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .cbtn {
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0.625rem 1.25rem; border-radius: 9999px;
+      background: var(--accent-strong-bg); color: #ffffff;
+      font-weight: 600; font-size: 0.9375rem; text-decoration: none;
+    }
+    .cbtn-alt { background: transparent; border: 1px solid var(--accent-tint); color: var(--accent-tint); }
+
+    .result { margin-top: 2rem; }
+    .result:empty { margin-top: 0; }
+    .result h3 {
+      font-family: var(--font-sans); font-size: 0.75rem; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--accent-tint); margin: 1.5rem 0 0.35rem;
+    }
+    .result .songtitle {
+      font-family: var(--font-serif); font-size: 1.625rem; text-align: center;
+      color: var(--text); margin: 0.25rem 0 0.5rem;
+    }
+    .result p { white-space: pre-line; margin: 0.25rem 0; color: var(--text); font-weight: 300; line-height: 1.7; }
+    .result .vibe { color: var(--muted); font-size: 0.9375rem; }
+  </style>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer is:inline></script>
+  <script define:vars={{ CHAPEL_DOOR_URL, TURNSTILE_SITE_KEY }}>
+    // The lyric-making Chapel — feelings in, a song draft back. The page
+    // holds nothing: no localStorage, no analytics on the text fields;
+    // what a visitor types leaves this page only for the Chapel door,
+    // which stores nothing either. The door runs its safety screen
+    // before any model call. This script's whole job is the contract's
+    // five response shapes and a calm, honest wait (INTEGRATION-SPEC
+    // §§3–4): a cold first song can take about two minutes.
+    const DOOR_URL = CHAPEL_DOOR_URL;
+
+    // His words, from the Chapel source (prototype, app/chapel/page.tsx):
+    const defaultLines = [
+      "Breathe. You\u2019re still held.",
+      "Let this be a small shelter.",
+      "Grace can be quiet.",
+      "Stay for one more minute.",
+      "Even in the dark, you are not forgotten."
+    ];
+    const moodLines = {
+      Heavy:  ["Put it down for a minute. You\u2019ve carried enough.", "If all you can do is breathe, that\u2019s enough."],
+      Numb:   ["Even numb is still here. That matters.", "You don\u2019t have to feel everything to be worth staying."],
+      Anxious:["Slow your breathing. You\u2019re not alone.", "Let the wave pass. Stay with the breath."]
+    };
+    const FEELINGS = ["Heavy","Numb","Anxious","Lonely","Angry","Hopeful","Grief","Tired"];
+
+    const $ = (id) => document.getElementById(id);
+    const form = $('song-form'), goBtn = $('go-btn'), statusEl = $('status'),
+      errorEl = $('form-error'), resultEl = $('result'),
+      crisisPanel = $('panel-crisis'), unavailPanel = $('panel-unavailable');
+
+    // Feeling chips (the prototype's picker: up to 3).
+    const selected = new Set();
+    const feelingsEl = $('feelings');
+    function showMoodLine(){
+      const el = $('moodline');
+      for (const f of selected) {
+        if (moodLines[f]) { el.textContent = moodLines[f][Math.floor(Math.random() * moodLines[f].length)]; return; }
+      }
+      el.textContent = '';
+    }
+    FEELINGS.forEach(f => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = f; b.setAttribute('aria-pressed','false');
+      b.addEventListener('click', () => {
+        if (selected.has(f)) selected.delete(f);
+        else { if (selected.size >= 3) return; selected.add(f); }
+        b.setAttribute('aria-pressed', selected.has(f) ? 'true' : 'false');
+        showMoodLine();
+      });
+      feelingsEl.appendChild(b);
+    });
+
+    // Segmented pickers (Voice / Language / Tone) — the prototype's shape.
+    function pickSeg(id){
+      const el = $(id);
+      el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed','false'));
+        b.setAttribute('aria-pressed','true');
+      }));
+      return () => el.querySelector('[aria-pressed="true"]').dataset.v;
+    }
+    const getVoice = pickSeg('voice'), getLanguage = pickSeg('language'), getTone = pickSeg('tone');
+
+    // Rotating breath line — only for visitors who allow motion.
+    if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      let bi = 0;
+      const breathEl = $('breath');
+      setInterval(() => {
+        breathEl.style.opacity = 0;
+        setTimeout(() => { bi = (bi + 1) % defaultLines.length; breathEl.textContent = defaultLines[bi]; breathEl.style.opacity = 1; }, 600);
+      }, 7000);
+    }
+
+    // Turnstile — explicit render; the token rides the request as
+    // `turnstileToken`. The door refuses without it, by design.
+    let tsToken = '', tsWidget = null;
+    (function initTurnstile(){
+      if (window.turnstile) {
+        try {
+          tsWidget = window.turnstile.render('#ts-box', {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback: (t) => { tsToken = t; },
+            'expired-callback': () => { tsToken = ''; },
+            'error-callback': () => { tsToken = ''; }
+          });
+        } catch { /* the widget retries with the form; submit waits for a token */ }
+      } else {
+        setTimeout(initTurnstile, 300);
+      }
+    })();
+    function waitForToken(ms){
+      return new Promise((resolve) => {
+        if (tsToken) return resolve(tsToken);
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+          if (tsToken || Date.now() - t0 > ms) { clearInterval(iv); resolve(tsToken); }
+        }, 250);
+      });
+    }
+    function resetTurnstile(){
+      tsToken = '';
+      if (window.turnstile && tsWidget !== null) {
+        try { window.turnstile.reset(tsWidget); } catch {}
+      }
+    }
+
+    // The prototype's section parser — the door's song string arrives in
+    // the same [Section] format and is consumed unchanged.
+    function parseSong(raw){
+      const sections = {}; let cur = '', buf = [];
+      for (const line of raw.split('\n')) {
+        if (line.startsWith('[') && line.endsWith(']')) {
+          if (cur && buf.length) sections[cur] = buf.join('\n').trim();
+          cur = line.slice(1, -1).toLowerCase().replace(/\s+/g, '_'); buf = [];
+        } else if (line.trim()) buf.push(line);
+      }
+      if (cur && buf.length) sections[cur] = buf.join('\n').trim();
+      return sections;
+    }
+    function renderSong(song){
+      resultEl.innerHTML = '';
+      const s = parseSong(song);
+      const order = [['title',''],['hook','Hook'],['verse_1','Verse 1'],['chorus','Chorus'],
+                     ['verse_2','Verse 2'],['bridge','Bridge'],['outro','Outro'],['vibe_notes','Vibe Notes']];
+      for (const [key, label] of order) {
+        if (!s[key]) continue;
+        if (key === 'title') {
+          const d = document.createElement('div'); d.className = 'songtitle'; d.textContent = s[key]; resultEl.appendChild(d);
+        } else {
+          const h = document.createElement('h3'); h.textContent = label; resultEl.appendChild(h);
+          const p = document.createElement('p'); if (key === 'vibe_notes') p.className = 'vibe';
+          p.textContent = s[key]; resultEl.appendChild(p);
+        }
+      }
+      if (!resultEl.children.length) { const p = document.createElement('p'); p.textContent = song; resultEl.appendChild(p); }
+    }
+
+    function showOnly(panel){
+      crisisPanel.hidden = panel !== crisisPanel;
+      unavailPanel.hidden = panel !== unavailPanel;
+      if (panel) panel.focus();
+    }
+    function showError(msg){
+      errorEl.textContent = msg || '';
+      errorEl.hidden = !msg;
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      showError('');
+      showOnly(null);
+      resultEl.innerHTML = '';
+
+      const token = await waitForToken(15000);
+      if (!token) {
+        showError('The safety check has not finished \u2014 give it a moment and try again.');
+        return;
+      }
+
+      goBtn.disabled = true;
+      goBtn.textContent = 'Writing\u2026';
+      statusEl.textContent = 'Writing takes a little while \u2014 stay with us.';
+      const slowTimer = setTimeout(() => { statusEl.textContent = 'Still writing \u2014 stay with us.'; }, 45000);
+
+      const ctl = new AbortController();
+      const killTimer = setTimeout(() => ctl.abort(), 185000);
+      try {
+        const res = await fetch(DOOR_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctl.signal,
+          body: JSON.stringify({
+            feelings: selected.size ? [...selected] : ['Heavy'],
+            voice: getVoice(), language: getLanguage(), tone: getTone(),
+            happenedToday: $('f-happened').value,
+            wishUnderstood: $('f-wish').value,
+            needRightNow: $('f-need').value,
+            spiritualTone: $('f-spiritual').checked,
+            turnstileToken: token
+          })
+        });
+        let data = null;
+        try { data = await res.json(); } catch { data = null; }
+        if (data && data.success && data.song) {
+          renderSong(data.song);
+        } else if (data && data.safetyTriggered) {
+          $('safety-msg').textContent = data.message || '';
+          showOnly(crisisPanel);
+        } else if (data && data.rateLimited) {
+          showError(data.message);
+        } else if (data && data.unavailable) {
+          if (data.message) $('unavail-msg').textContent = data.message;
+          showOnly(unavailPanel);
+        } else if (data && data.error) {
+          showError(data.error);
+        } else {
+          showOnly(unavailPanel);
+        }
+      } catch {
+        // Network failure or the client timeout: the unavailable state,
+        // with the crisis resources — never a blank panel (spec §4).
+        showOnly(unavailPanel);
+      } finally {
+        clearTimeout(slowTimer);
+        clearTimeout(killTimer);
+        statusEl.textContent = '';
+        goBtn.disabled = false;
+        goBtn.textContent = 'Turn it into lyrics';
+        resetTurnstile();
+      }
+    });
+  </script>
+</Layout>
