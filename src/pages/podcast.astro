@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Wayline from '../components/Wayline.astro';
+import NewsletterSignup from '../components/NewsletterSignup.astro';
 import { chapters, opensTextFor } from '../data/chapters.mjs';
 
 /**
@@ -154,6 +155,8 @@ const dialTicks = stations.map((station, i) => ({
         </div>
       </div>
     </section>
+
+    <NewsletterSignup />
   </div>
 
   <script define:vars={{ stations }}>

@@ -11,13 +11,12 @@
 // carries the MailerLite allowances the embed needs (added 2026-12-09,
 // mirroring the Academy rule).
 //
-// STATUS 2026-12-09: NOT YET WIRED INTO ANY PAGE. The API-created form
-// shell has no designed content yet (its embed payload returns an empty
-// template), so the embed renders nothing until the form's content is
-// built once in the MailerLite dashboard builder (form 206418531665839116).
-// The moment that lands, wire this component into index.astro and
-// podcast.astro (import + one tag each), redeploy, and live-verify the
-// rendered form. Full record: BUILD-NOTES.md, 2026-12-09 additions entry.
+// STATUS 2026-12-09: WIRED LIVE. The form's content was built in the
+// MailerLite dashboard builder (Classic template, email field + Subscribe
+// button, reCAPTCHA v2 on), and this component is now imported by
+// index.astro (closing section) and podcast.astro (after the radio
+// section) — import + one tag each, per the staged plan. Full record:
+// BUILD-NOTES.md, 2026-12-09 additions entry.
 ---
 
 <div class="newsletter-signup">
