@@ -141,6 +141,15 @@ const dialTicks = stations.map((station, i) => ({
         </div>
 
         <div class="card">
+          <h2>Listen on</h2>
+          <ul class="listen-on">
+            <li><a href="https://podcasts.apple.com/us/podcast/id6844876332" target="_blank" rel="noopener noreferrer">Apple Podcasts →</a></li>
+            <li><a href="https://music.amazon.com/podcasts/18a969df-24ba-46c4-9718-a2f7689dee6f" target="_blank" rel="noopener noreferrer">Amazon Music →</a></li>
+            <li><a href="https://pca.st/e68eay7d" target="_blank" rel="noopener noreferrer">Pocket Casts →</a></li>
+          </ul>
+        </div>
+
+        <div class="card">
           <h2>Send a Voice Message</h2>
           <p>Some future episodes may include anonymous voice messages from listeners who want to share a story, reflection, or moment they made it through.</p>
           <p>Voice submissions can be reviewed before being featured. Anonymous options will be available.</p>
@@ -276,6 +285,10 @@ const dialTicks = stations.map((station, i) => ({
     }
     .card h2 { margin-top: 0; }
     .card p:last-child { margin-bottom: 0; }
+
+    /* The Listen-on directory links — plain rows, full-height tap targets. */
+    .listen-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+    .listen-on a { display: flex; align-items: center; min-height: 44px; }
 
     /* ——— The Night Road Radio ———
        The chapters as a night-drive car radio: a deep unit with a glowing
