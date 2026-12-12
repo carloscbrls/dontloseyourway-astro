@@ -133,6 +133,10 @@
     // The two-tier safety screen below is IDENTICAL to the Chapel's and to
     // the database trigger, which re-runs it server-side on every insert —
     // Tier 1 content is never stored even if this page is bypassed.
+    // Repair 2026-12-11 (every copy in one motion): PRESENT_STRONG
+    // ungated; vNormalize() deletes apostrophes so typed contractions
+    // match the stored joined forms; the English "not wanting to
+    // live / be alive" family added to V_CRISIS_TERMS + V_PRESENT_STRONG.
     // Private submissions carry is_private=true: the anon SELECT policy
     // excludes them at the database level, so they can never appear here
     // even if one were mistakenly approved.
@@ -149,6 +153,8 @@
     const V_CRISIS_TERMS = [
       'kill myself', 'suicide', 'suicidal', 'end my life', 'end it all',
       'want to die', 'self harm', 'cut myself', 'hurt myself', 'no reason to live',
+      'dont want to live', 'dont want to be alive', 'dont want to exist',
+      'tired of being alive', 'tired of living',
       'suicidio', 'suicida', 'matarme', 'quitarme la vida', 'acabar con mi vida',
       'acabar con todo', 'hacerme daño', 'no quiero vivir', 'quiero morir',
       'quiero morirme',
@@ -160,6 +166,8 @@
       'plan to kill', 'plan to end', 'goodbye forever', 'saying goodbye',
       'last message', 'cant go on', 'cant do this anymore',
       'dont want to be here anymore', 'thinking about suicide',
+      'dont want to live', 'dont want to be alive', 'dont want to exist',
+      'tired of being alive', 'tired of living', 'no reason to live',
       'thoughts of suicide', 'feeling suicidal', 'feel suicidal', 'i am suicidal', 'im suicidal',
       'quiero morir', 'quiero morirme', 'no quiero vivir', 'quiero matarme',
       'quiero acabar con mi vida', 'quiero terminar con mi vida',
@@ -204,6 +212,7 @@
     function vNormalize(s) {
       return (s || '')
         .toLowerCase()
+        .replace(/['’]/g, '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9 ]+/g, ' ')
@@ -221,9 +230,12 @@
     function vCrisisTier(text) {
       const hay = ' ' + vNormalize(text) + ' ';
       if (vHasTerm(hay, V_METHOD_TERMS)) return 1;
+      // Repair 2026-12-11: PRESENT_STRONG is evaluated before the
+      // crisis-vocabulary gate — a strong present-tense signal is
+      // Tier 1 on its own (previously unreachable solo).
+      if (vHasTerm(hay, V_PRESENT_STRONG)) return 1;
       const crisisHit = vHasTerm(hay, V_CRISIS_TERMS) || vHasTerm(hay, V_PAST_FORMS);
       if (!crisisHit) return 0;
-      if (vHasTerm(hay, V_PRESENT_STRONG)) return 1;
       const pastFraming = vHasTerm(hay, V_PAST_FORMS) || vHasTerm(hay, V_PAST_MARKERS);
       if (!pastFraming && vHasTerm(hay, V_PRESENT_TIME)) return 1;
       return 2;

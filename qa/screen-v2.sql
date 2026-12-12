@@ -5,6 +5,14 @@
 -- framing land as PENDING with screen_flag='crisis_terms' for the human
 -- moderator (TIER 2). Nothing publishes without a person approving it.
 -- The page (src/pages/chapel.astro) implements the identical lists + algorithm.
+-- REPAIR 2026-12-11 (Carlos approved; every copy in one motion): the
+-- present_strong check is no longer gated behind a crisis-vocabulary
+-- hit; the normalizer deletes apostrophes (straight + curly) so typed
+-- contractions match the stored joined forms; the English "not
+-- wanting to live / be alive" family was added to crisis_terms +
+-- present_strong. NOTE: editing this file updates the canonical
+-- definition — the live trigger changes only when this file is
+-- applied to the database.
 
 -- 1. Moderator flag column (additive).
 alter table public.dlyw_chapel_posts
@@ -17,13 +25,17 @@ alter table public.dlyw_chapel_posts
 
 -- 2. Normalizer — mirrors the page's normalize(): lowercase, strip accents,
 --    non-alphanumerics become spaces, runs collapse, trimmed.
+--    2026-12-11 repair: apostrophes (chr(39) + chr(8217)) are deleted
+--    before the sweep, so typed contractions match the stored joined
+--    forms ('dont', 'im', 'cant').
 create or replace function public.dlyw_chapel_norm(t text)
 returns text
 language sql
 immutable
 as $$
   select trim(regexp_replace(
-    translate(lower(coalesce(t, '')),
+    translate(lower(replace(replace(coalesce(t, ''),
+      chr(39), ''), chr(8217), '')),
       'áéíóúüñàèìòùâêîôûäëïöç',
       'aeiouunaeiouaeiouaeioc'),
     '[^a-z0-9]+', ' ', 'g'));
@@ -50,12 +62,15 @@ declare
   crisis_terms text[] := array[
     'kill myself','suicide','suicidal','end my life','end it all',
     'want to die','self harm','cut myself','hurt myself','no reason to live',
+    'dont want to live','dont want to be alive','dont want to exist',
+    'tired of being alive','tired of living',
     'suicidio','suicida','matarme','quitarme la vida','acabar con mi vida',
     'acabar con todo','hacerme dano','no quiero vivir','quiero morir',
     'quiero morirme'
   ];
   -- TIER 1b: present desire / intent / plan / farewell signals. Any one of
-  -- these with crisis vocabulary present = hard stop, even with past framing
+  -- these = hard stop on its own (2026-12-11 repair: no longer gated
+  -- behind a crisis-vocabulary hit), and it wins even over past framing
   -- ("last year I wanted to die, and tonight I want to die again").
   present_strong text[] := array[
     'want to die','want to kill myself','want to end my life',
@@ -64,6 +79,8 @@ declare
     'plan to kill','plan to end','goodbye forever','saying goodbye',
     'last message','cant go on','cant do this anymore',
     'dont want to be here anymore','thinking about suicide',
+    'dont want to live','dont want to be alive','dont want to exist',
+    'tired of being alive','tired of living','no reason to live',
     'thoughts of suicide','feeling suicidal','feel suicidal','i am suicidal','im suicidal',
     'quiero morir','quiero morirme','no quiero vivir','quiero matarme',
     'quiero acabar con mi vida','quiero terminar con mi vida',
@@ -119,13 +136,17 @@ begin
     end loop;
   end if;
 
+  -- Tier 1b: present desire / intent / plan / farewell. (2026-12-11
+  -- repair: evaluated WITHOUT the crisis-vocabulary gate — a strong
+  -- present-tense signal is a hard stop on its own; previously these
+  -- phrases were unreachable unless crisis vocabulary also matched.)
+  foreach term in array present_strong loop
+    if position(' ' || term || ' ' in hay) > 0 then
+      raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
+    end if;
+  end loop;
+
   if crisis_hit then
-    -- Tier 1b: present desire / intent / plan / farewell.
-    foreach term in array present_strong loop
-      if position(' ' || term || ' ' in hay) > 0 then
-        raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
-      end if;
-    end loop;
     -- Past framing?
     foreach term in array past_forms loop
       if position(' ' || term || ' ' in hay) > 0 then
