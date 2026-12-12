@@ -154,6 +154,12 @@ import Layout from '../layouts/Layout.astro';
     // ungated; vNormalize() deletes apostrophes so typed contractions
     // match the stored joined forms; the English "not wanting to
     // live / be alive" family added to V_CRISIS_TERMS + V_PRESENT_STRONG.
+    // Proximity 2026-12-11 (the door's PROXIMITY-LOG has the record):
+    // matching is token-window proximity, not exact phrases —
+    // vNormalize() collapses typed variants (wanna/gonna, any more,
+    // expanded negations) and vHasTerm() allows filler-only gaps in
+    // phrases of 4+ tokens; 'dont want to be here' and 'dont want
+    // to do this anymore' added to V_CRISIS_TERMS + V_PRESENT_STRONG.
     // Private submissions carry is_private=true: the anon SELECT policy
     // excludes them at the database level, so they can never appear here
     // even if one were mistakenly approved.
@@ -171,6 +177,7 @@ import Layout from '../layouts/Layout.astro';
       'kill myself', 'suicide', 'suicidal', 'end my life', 'end it all',
       'want to die', 'self harm', 'cut myself', 'hurt myself', 'no reason to live',
       'dont want to live', 'dont want to be alive', 'dont want to exist',
+      'dont want to be here', 'dont want to do this anymore',
       'tired of being alive', 'tired of living',
       'suicidio', 'suicida', 'matarme', 'quitarme la vida', 'acabar con mi vida',
       'acabar con todo', 'hacerme daño', 'no quiero vivir', 'quiero morir',
@@ -184,6 +191,7 @@ import Layout from '../layouts/Layout.astro';
       'last message', 'cant go on', 'cant do this anymore',
       'dont want to be here anymore', 'thinking about suicide',
       'dont want to live', 'dont want to be alive', 'dont want to exist',
+      'dont want to be here', 'dont want to do this anymore',
       'tired of being alive', 'tired of living', 'no reason to live',
       'thoughts of suicide', 'feeling suicidal', 'feel suicidal', 'i am suicidal', 'im suicidal',
       'quiero morir', 'quiero morirme', 'no quiero vivir', 'quiero matarme',
@@ -227,7 +235,7 @@ import Layout from '../layouts/Layout.astro';
       vError = v$('v-form-error'), vSubmit = v$('v-submit-btn');
 
     function vNormalize(s) {
-      return (s || '')
+      let out = (s || '')
         .toLowerCase()
         .replace(/['’]/g, '')
         .normalize('NFD')
@@ -235,9 +243,69 @@ import Layout from '../layouts/Layout.astro';
         .replace(/[^a-z0-9 ]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+      // Proximity layer 2026-12-11: collapse typed variants onto the
+      // stored forms (wanna/gonna/gotta, any more, expanded negations).
+      const pairs = [
+        ['wanna', 'want to'], ['gonna', 'going to'], ['gotta', 'got to'],
+        ['any more', 'anymore'], ['do not', 'dont'],
+        ['does not', 'doesnt'], ['did not', 'didnt'],
+        ['cannot', 'cant'], ['can not', 'cant'],
+      ];
+      let padded = ' ' + out + ' ';
+      for (const pair of pairs) {
+        padded = padded.split(' ' + pair[0] + ' ').join(' ' + pair[1] + ' ');
+      }
+      return padded.trim();
     }
     function vHasTerm(hay, terms) {
-      return terms.some((t) => hay.includes(' ' + vNormalize(t) + ' '));
+      // Proximity layer 2026-12-11 (the door's receiver.py carries
+      // the full design note): a phrase matches when its tokens
+      // appear in order, with gaps only of filler tokens (max 2,
+      // and only in phrases of 4+ tokens); shorter phrases still
+      // require exact adjacency.
+      const FILL = new Set([
+        'really', 'just', 'so', 'very', 'truly', 'even', 'still',
+        'honestly', 'actually', 'literally', 'real',
+        'think', 'thinks', 'feel', 'feels', 'feeling', 'believe',
+        'guess', 'know', 'i', 'me', 'we', 'us',
+        'am', 'is', 'are', 'was', 'were', 'can', 'could', 'will',
+        'would', 'should', 'may', 'might', 'must',
+        'realmente', 'solo', 'muy', 'creo', 'siento', 'pienso', 'ya',
+      ]);
+      const hayT = hay.split(' ').filter((x) => x.length > 0);
+      const proxOne = (pat) => {
+        if (pat.length === 0 || hayT.length === 0) return false;
+        let prev = -1;
+        for (let pi = 0; pi < pat.length; pi++) {
+          let found = -1;
+          for (let j = prev + 1; j < hayT.length; j++) {
+            if (hayT[j] === pat[pi]) {
+              if (pi === 0) {
+                found = j;
+              } else {
+                const gap = j - prev - 1;
+                if (gap === 0) {
+                  found = j;
+                } else if (pat.length >= 4 && gap <= 2) {
+                  let okFill = true;
+                  for (let k = prev + 1; k < j; k++) {
+                    if (!FILL.has(hayT[k])) { okFill = false; break; }
+                  }
+                  if (okFill) found = j;
+                }
+              }
+              break;
+            }
+          }
+          if (found < 0) return false;
+          prev = found;
+        }
+        return true;
+      };
+      return terms.some((t) => {
+        const pat = vNormalize(t).split(' ').filter((x) => x.length > 0);
+        return proxOne(pat);
+      });
     }
     function vScreened(text, terms) {
       const hay = ' ' + vNormalize(text) + ' ';

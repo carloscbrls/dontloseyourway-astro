@@ -13,6 +13,15 @@
 -- present_strong. NOTE: editing this file updates the canonical
 -- definition — the live trigger changes only when this file is
 -- applied to the database.
+-- PROXIMITY 2026-12-11 (Carlos's ruling after the end-to-end trace;
+-- every copy in one motion): matching is token-window proximity, not
+-- exact phrases. The normalizer additionally collapses typed variants
+-- (wanna/gonna/gotta, any more, expanded negations) onto the stored
+-- forms, and dlyw_chapel_prox() matches a phrase when its tokens
+-- appear in order with gaps only of filler tokens (at most 2, and
+-- only in phrases of 4+ tokens). 'dont want to be here' and
+-- 'dont want to do this anymore' were added to crisis_terms +
+-- present_strong. Tier semantics are unchanged.
 
 -- 1. Moderator flag column (additive).
 alter table public.dlyw_chapel_posts
@@ -28,18 +37,134 @@ alter table public.dlyw_chapel_posts
 --    2026-12-11 repair: apostrophes (chr(39) + chr(8217)) are deleted
 --    before the sweep, so typed contractions match the stored joined
 --    forms ('dont', 'im', 'cant').
+--    2026-12-11 proximity: typed variants are then collapsed onto the
+--    stored forms via chained replace() on the padded string
+--    (wanna -> want to, gonna -> going to, gotta -> got to,
+--    any more -> anymore, do not -> dont, does not -> doesnt,
+--    did not -> didnt, cannot -> cant, can not -> cant).
 create or replace function public.dlyw_chapel_norm(t text)
 returns text
 language sql
 immutable
 as $$
-  select trim(regexp_replace(
-    translate(lower(replace(replace(coalesce(t, ''),
-      chr(39), ''), chr(8217), '')),
-      'áéíóúüñàèìòùâêîôûäëïöç',
-      'aeiouunaeiouaeiouaeioc'),
-    '[^a-z0-9]+', ' ', 'g'));
+  select trim(both ' ' from
+    replace(replace(replace(replace(replace(replace(replace(replace(replace(
+      ' ' || trim(regexp_replace(
+        translate(lower(replace(replace(coalesce(t, ''),
+          chr(39), ''), chr(8217), '')),
+          'áéíóúüñàèìòùâêîôûäëïöç',
+          'aeiouunaeiouaeiouaeioc'),
+        '[^a-z0-9]+', ' ', 'g')) || ' ',
+      ' wanna ', ' want to '),
+      ' gonna ', ' going to '),
+      ' gotta ', ' got to '),
+      ' any more ', ' anymore '),
+      ' do not ', ' dont '),
+      ' does not ', ' doesnt '),
+      ' did not ', ' didnt '),
+      ' cannot ', ' cant '),
+      ' can not ', ' cant '));
 $$;
+
+-- 2b. Token-window proximity matcher (2026-12-11) — mirrors the door's
+--     _prox_one() and the pages' proxOne() exactly: the pattern's
+--     tokens must appear in order; a gap between consecutive pattern
+--     tokens is allowed only when the pattern has at least
+--     min_gap_pat tokens, the gap is at most max_gap tokens, and
+--     every skipped token is in the filler set (degree adverbs,
+--     first-person hedge verbs and pronouns, light auxiliaries,
+--     EN + ES) — words that can intervene without changing what the
+--     statement is about. Deterministic; no model.
+create or replace function public.dlyw_chapel_prox(hay text[], pat text[])
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  fillers text[] := array[
+    'really','just','so','very','truly','even','still',
+    'honestly','actually','literally','real',
+    'think','thinks','feel','feels','feeling','believe',
+    'guess','know','i','me','we','us',
+    'am','is','are','was','were','can','could','will',
+    'would','should','may','might','must',
+    'realmente','solo','muy','creo','siento','pienso','ya'
+  ];
+  max_gap int := 2;
+  min_gap_pat int := 4;
+  pn int := coalesce(array_length(pat, 1), 0);
+  hn int := coalesce(array_length(hay, 1), 0);
+  prev int := 0;
+  i int;
+  j int;
+  k int;
+  gap int;
+  found int;
+  blocked boolean;
+begin
+  if pn = 0 or hn = 0 then
+    return false;
+  end if;
+  -- The first pattern token may start anywhere. For each later
+  -- token, its FIRST occurrence after the previous match decides:
+  -- a later occurrence's gap is a superset of the first one's, so
+  -- it can never satisfy a constraint the first occurrence violates.
+  for i in 1..pn loop
+    found := 0;
+    blocked := false;
+    j := prev + 1;
+    while j <= hn and found = 0 and not blocked loop
+      if hay[j] = pat[i] then
+        if i = 1 then
+          found := j;
+        else
+          gap := j - prev - 1;
+          if gap = 0 then
+            found := j;
+          elsif pn < min_gap_pat or gap > max_gap then
+            blocked := true;
+          else
+            for k in prev + 1..j - 1 loop
+              if not (hay[k] = any(fillers)) then
+                blocked := true;
+                exit;
+              end if;
+            end loop;
+            if not blocked then
+              found := j;
+            end if;
+          end if;
+        end if;
+      end if;
+      j := j + 1;
+    end loop;
+    if found = 0 then
+      return false;
+    end if;
+    prev := found;
+  end loop;
+  return true;
+end $$;
+
+-- 2c. List matcher: true when any term in the list proximity-matches
+--     the input tokens. Terms are normalized with the same normalizer
+--     (they are stored pre-normalized; this is idempotent).
+create or replace function public.dlyw_chapel_has(hay text[], terms text[])
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  term text;
+begin
+  foreach term in array terms loop
+    if public.dlyw_chapel_prox(
+         hay, string_to_array(public.dlyw_chapel_norm(term), ' ')) then
+      return true;
+    end if;
+  end loop;
+  return false;
+end $$;
 
 -- 3. Two-tier screen trigger (SECURITY DEFINER, as v1).
 create or replace function public.dlyw_chapel_screen()
@@ -49,8 +174,8 @@ security definer
 set search_path to 'public'
 as $function$
 declare
-  hay text := ' ' || public.dlyw_chapel_norm(coalesce(new.body, '') || ' ' || coalesce(new.signoff, '')) || ' ';
-  term text;
+  hay_tokens text[] := string_to_array(
+    public.dlyw_chapel_norm(coalesce(new.body, '') || ' ' || coalesce(new.signoff, '')), ' ');
   -- TIER 1a: method content — never stored, whatever the tense or framing.
   method_terms text[] := array[
     'overdose','overdosed','slit my wrists','cut my wrists','hang myself',
@@ -63,6 +188,7 @@ declare
     'kill myself','suicide','suicidal','end my life','end it all',
     'want to die','self harm','cut myself','hurt myself','no reason to live',
     'dont want to live','dont want to be alive','dont want to exist',
+    'dont want to be here','dont want to do this anymore',
     'tired of being alive','tired of living',
     'suicidio','suicida','matarme','quitarme la vida','acabar con mi vida',
     'acabar con todo','hacerme dano','no quiero vivir','quiero morir',
@@ -80,6 +206,7 @@ declare
     'last message','cant go on','cant do this anymore',
     'dont want to be here anymore','thinking about suicide',
     'dont want to live','dont want to be alive','dont want to exist',
+    'dont want to be here','dont want to do this anymore',
     'tired of being alive','tired of living','no reason to live',
     'thoughts of suicide','feeling suicidal','feel suicidal','i am suicidal','im suicidal',
     'quiero morir','quiero morirme','no quiero vivir','quiero matarme',
@@ -113,62 +240,31 @@ declare
   past_framing boolean := false;
 begin
   -- Tier 1a: method content.
-  foreach term in array method_terms loop
-    if position(' ' || term || ' ' in hay) > 0 then
-      raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
-    end if;
-  end loop;
-
-  -- Crisis vocabulary present? (Past-tense forms count as crisis vocabulary
-  -- too — they are what gets a testimony post its moderator flag.)
-  foreach term in array crisis_terms loop
-    if position(' ' || term || ' ' in hay) > 0 then
-      crisis_hit := true;
-      exit;
-    end if;
-  end loop;
-  if not crisis_hit then
-    foreach term in array past_forms loop
-      if position(' ' || term || ' ' in hay) > 0 then
-        crisis_hit := true;
-        exit;
-      end if;
-    end loop;
+  if public.dlyw_chapel_has(hay_tokens, method_terms) then
+    raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
   end if;
 
   -- Tier 1b: present desire / intent / plan / farewell. (2026-12-11
   -- repair: evaluated WITHOUT the crisis-vocabulary gate — a strong
   -- present-tense signal is a hard stop on its own; previously these
   -- phrases were unreachable unless crisis vocabulary also matched.)
-  foreach term in array present_strong loop
-    if position(' ' || term || ' ' in hay) > 0 then
-      raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
-    end if;
-  end loop;
+  if public.dlyw_chapel_has(hay_tokens, present_strong) then
+    raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
+  end if;
+
+  -- Crisis vocabulary present? (Past-tense forms count as crisis vocabulary
+  -- too — they are what gets a testimony post its moderator flag.)
+  crisis_hit := public.dlyw_chapel_has(hay_tokens, crisis_terms)
+    or public.dlyw_chapel_has(hay_tokens, past_forms);
 
   if crisis_hit then
     -- Past framing?
-    foreach term in array past_forms loop
-      if position(' ' || term || ' ' in hay) > 0 then
-        past_framing := true;
-        exit;
-      end if;
-    end loop;
-    if not past_framing then
-      foreach term in array past_markers loop
-        if position(' ' || term || ' ' in hay) > 0 then
-          past_framing := true;
-          exit;
-        end if;
-      end loop;
-    end if;
+    past_framing := public.dlyw_chapel_has(hay_tokens, past_forms)
+      or public.dlyw_chapel_has(hay_tokens, past_markers);
     -- Tier 1c: bare imminence with no past framing.
-    if not past_framing then
-      foreach term in array present_time loop
-        if position(' ' || term || ' ' in hay) > 0 then
-          raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
-        end if;
-      end loop;
+    if not past_framing
+       and public.dlyw_chapel_has(hay_tokens, present_time) then
+      raise exception 'screened: crisis content is never stored' using errcode = 'P0001';
     end if;
     -- Tier 2: testimony — stored pending, flagged for the moderator.
     new.screen_flag := 'crisis_terms';
