@@ -32,10 +32,10 @@ export const chapters = [
     numberWord: 'Two',
     title: 'The Quiet Spiral',
     slug: 'the-quiet-spiral',
-    status: 'staged',
+    status: 'released',
     releaseDate: '2026-12-14',
-    audioUrl: null,
-    duration: '10:28',
+    audioUrl: 'https://media.transistor.fm/010c79aa/18f921e2.mp3',
+    duration: '11:16',
     description:
       'The slow slide: quiet house, loud head, handling it himself because asking felt impossible.',
   },
