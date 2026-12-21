@@ -44,10 +44,10 @@ export const chapters = [
     numberWord: 'Three',
     title: 'The Bureaucratic Wall',
     slug: 'the-bureaucratic-wall',
-    status: 'staged',
+    status: 'released',
     releaseDate: '2026-12-21',
-    audioUrl: null,
-    duration: '10:31',
+    audioUrl: 'https://media.transistor.fm/bdad32b1/1d844361.mp3',
+    duration: '10:30',
     description:
       'Systems, paperwork, case plans — needing help and meeting process instead.',
   },
