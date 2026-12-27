@@ -5,72 +5,119 @@ import NewsletterSignup from '../components/NewsletterSignup.astro';
 import { chapters, opensTextFor } from '../data/chapters.mjs';
 
 /**
- * Chapter Zero — the prequel. NOT one of the six chapters (chapters.mjs
- * stays their single source of truth); it is a one-off station, MM 0 on the
- * Night Road Radio, staged locked exactly like the chapters until its
- * debut. The audio file is deliberately NOT in this repo or in public/ —
- * it waits, approved-file-in-hand, at
- * ~/workspace/content/cc3po/dontloseyourway-podcast/chapter-zero/chapter-zero-v1.mp3
+ * REDESIGN DRAFT — 2026-12-26, the "$1 billion website" pass on the door
+ * page (dlyw.org lands here). NOT DEPLOYED. Built in the draft tree
+ * (~/workspace/sites/dlyw-door-draft-2026-12-26/) for Carlos's phone-eyes
+ * ruling; the live site still builds from dlyw-phase1 only.
  *
- * ACTIVATION — Fri Dec 4, 2026 (one change, three moves):
- *   1. Copy that mp3 to public/media/chapter-zero.mp3
- *   2. Flip `live` below from false to true
- *   3. Build, push, deploy (the standard route)
- * The player markup and the ON AIR lamp wiring already exist below and
- * render only when `live` is true. Until then the page ships with no
- * audio element and no .mp3 URL anywhere — the locked discipline.
+ * What changed and why (full audit in this tree's BUILD-REPORT.md):
+ *  - The front door now leads with Carlos himself: his real photo, his
+ *    own lines ("You are not the only one." — the homepage's H1, carried
+ *    verbatim), and the captioned intro video in his own voice.
+ *  - Start Here now points at a playable episode: Chapter One: The
+ *    Letter (the DOOR-CHECK fix, 2026-12-26). The "One More Minute"
+ *    block is gone from the draft — that episode does not exist in the
+ *    feed and its player never existed; holding the slot for it is
+ *    Carlos's ruling to make, flagged in the report.
+ *  - The chapters render as a journey down one road (MM 0–MM 6), each
+ *    stop carrying its verbatim description from chapters.mjs, its real
+ *    player when released, and its honest opening date while staged.
+ *    The Night Road Radio console is retired in this draft: its preset
+ *    buttons and its stacked players were disconnected, and the chapter
+ *    descriptions never rendered at all. The night-road ground, the
+ *    wayline, the mile markers, and the ON AIR lamp survive.
+ *  - Copy discipline (fleet gate 5): every surviving line is verbatim
+ *    from the live site or chapters.mjs. New wording is limited to the
+ *    items flagged in BUILD-REPORT.md §5 for Carlos's exact-words ruling
+ *    (the Spanish line, the Start Here framing sentence's new home, the
+ *    journey intro edit, functional labels).
  */
+
+/** Chapter Zero — the prequel. NOT one of the six chapters (chapters.mjs
+ *  stays their single source of truth); MM 0 on the road. Its audio is
+ *  live and self-hosted at /media/chapter-zero.mp3 (same as the live
+ *  page). It carries no description here — none exists in the sources,
+ *  and this draft invents none. */
 const chapterZero = {
-  name: 'Before the Letter',
-  readoutTitle: 'Chapter Zero: Before the Letter',
-  opensText: 'Open now',
-  live: true,
+  mm: 'MM 0',
+  title: 'Chapter Zero: Before the Letter',
+  status: 'Open now',
   audioUrl: '/media/chapter-zero.mp3',
+  description: null,
 };
 
-/** The radio's seven stations, in dial order: MM 0, then MM 1–6 rendered
- *  from chapters.mjs. Everything the readout shows comes from here. */
-const stations = [
-  {
-    mm: 'MM 0',
-    presetName: chapterZero.name,
-    title: chapterZero.readoutTitle,
-    status: chapterZero.opensText,
-  },
+/** The suggested first listen: Chapter One, per the door check. */
+const firstListen = chapters[0];
+
+/** The road, in order: MM 0, then the six chapters from chapters.mjs. */
+const stops = [
+  chapterZero,
   ...chapters.map((chapter) => ({
     mm: `MM ${chapter.number}`,
-    presetName: chapter.title,
     title: `Chapter ${chapter.numberWord}: ${chapter.title}`,
     status: opensTextFor(chapter),
+    audioUrl: chapter.status === 'released' ? chapter.audioUrl : null,
+    description: chapter.description,
+    duration: chapter.duration,
   })),
 ];
-const dialTicks = stations.map((station, i) => ({
-  label: station.mm,
-  left: (i / (stations.length - 1)) * 100,
-}));
 ---
 
 <Layout title="Podcast — Don't Lose Your Way" description="Documentary-style stories for those who carry weight no one sees. Sometimes it helps to hear a voice that knows." image="https://dontloseyourway.cc3po.com/media/podcast-cover.jpg">
   <div class="night-road">
-    <section class="section">
-      <div class="container prose">
-        <h1>Podcast</h1>
-        <p>Documentary-style stories for those who carry weight no one sees. Sometimes it helps to hear a voice that knows.</p>
 
-        <h2>Don't Lose Your Way, with Carlos Cabrales</h2>
-        <p>This is where the podcast is going: one voice — Carlos, telling his own story. Each episode opens with the same introduction, walks through one chapter of what he went through, and closes with what he is building toward next. New episodes will appear here as they are ready.</p>
+    <!-- ——— The front door ———
+         A person arriving from an outreach comment meets Carlos first:
+         his face, his lines, his voice — then one clear way in. -->
+    <section class="hero">
+      <div class="hero-glow glow-pulse" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <img class="hero-portrait rise" src="/media/carlos-portrait.jpg" alt="Carlos Cabrales — the voice behind Don't Lose Your Way" width="800" height="800" />
+        <p class="hero-eyebrow rise rise-1">Don't Lose Your Way, with Carlos Cabrales</p>
+        <h1 class="rise rise-1">You are not the only one.</h1>
+        <p class="hero-es rise rise-2" lang="es">No estás solo.</p>
+        <p class="hero-line rise rise-2">A quiet space for reflection.</p>
+        <p class="hero-line rise rise-2">Not therapy. Not a fix.</p>
+        <p class="hero-line rise rise-3">Just proof that others have stood where you stand.</p>
 
-        <img class="podcast-cover" src="/media/podcast-cover.jpg" alt="Cover art for Don't Lose Your Way, with Carlos Cabrales — a straight valley road at dusk under a pink sky" width="3000" height="3000" />
+        <div class="hero-voice rise rise-3">
+          <video controls preload="metadata" poster="/media/intro-poster.jpg" src="/video/dont-lose-your-way-captioned.mp4" aria-label="Don't Lose Your Way — a short introduction in Carlos's own voice">
+            Your browser does not support the video element.
+          </video>
+          <p class="hero-voice-caption">A short introduction in Carlos's own voice.</p>
+        </div>
 
+        <blockquote class="hero-words rise rise-4">
+          <p>I wrote a letter I hoped no one would ever have to read.</p>
+          <p>I'm still here. And if you're reading this, you are too.</p>
+        </blockquote>
+
+        <p class="hero-doors rise rise-4">
+          <a href="#start-here" class="door-link door-link-primary">Begin listening</a>
+          <a href="/chapel" class="door-link">The Chapel</a>
+          <a href="/journal" class="door-link">Journal</a>
+        </p>
         <Wayline />
+      </div>
+    </section>
 
-        <div class="console">
-          <h2>Start Here</h2>
+    <section class="section">
+      <div class="container">
 
-          <h3>One More Minute</h3>
-          <p>Survival Mental Health Silence</p>
-          <p>If you only listen to one episode first, begin here. This story is about the pause between pain and decision — and how one more minute can change everything.</p>
-          <p class="status">This episode is being re-recorded for the new show — it will live here when it is ready.</p>
+        <!-- ——— Start Here ———
+             One tap to a real, playable episode: Chapter One. -->
+        <div class="console" id="start-here">
+          <p class="console-kicker">Start Here</p>
+          <h2 class="console-title">Chapter One: The Letter</h2>
+          <p class="console-meta">The first chapter · {firstListen.duration}</p>
+          <p>If you only listen to one episode first, begin here.</p>
+          <p>{firstListen.description}</p>
+          <div class="console-player">
+            <audio controls preload="metadata" src={firstListen.audioUrl} aria-label="Chapter One: The Letter — audio player">
+              Your browser does not support the audio element.
+            </audio>
+          </div>
+          <p class="console-note">The full road is below — every chapter in the order it happened.</p>
         </div>
 
         <div class="card">
@@ -81,64 +128,39 @@ const dialTicks = stations.map((station, i) => ({
           <p>You do not need to answer everything today. Start with one honest moment.</p>
         </div>
 
-        <h2>The chapters</h2>
-        <p>The show tells Carlos's story in chapters, in the order it happened. Each chapter will appear here as it is ready.</p>
-
-        <div class="radio">
-          <div class="radio-top">
-            <span class="radio-plate">Night Road Radio</span>
-            <span class="onair" id="onair-lamp"><span class="onair-dot" aria-hidden="true"></span>On Air</span>
-          </div>
-
-          <div class="dial" aria-hidden="true">
-            <p class="road-label">The road ahead</p>
-            <div class="dial-scale">
-              <span class="dial-needle" id="dial-needle"></span>
-              {dialTicks.map((tick) => (
-                <span class="dial-tick" style={`left:${tick.left}%`}><i></i>{tick.label}</span>
-              ))}
-            </div>
-          </div>
-
-          <div class="readout" aria-live="polite">
-            <p class="readout-mm" id="readout-mm">{stations[0].mm}</p>
-            <p class="readout-title" id="readout-title">{stations[0].title}</p>
-            <p class="readout-status" id="readout-status">{stations[0].status}</p>
-          </div>
-
-          {chapterZero.live && (
-            <div class="radio-player">
-              <audio id="chapter-zero-audio" controls preload="metadata" src={chapterZero.audioUrl}>
-                Your browser does not support the audio element.
-              </audio>
-            </div>
-          )}
-
-          {chapters.filter((chapter) => chapter.status === 'released' && chapter.audioUrl).map((chapter) => (
-            <div class="radio-player">
-              <audio id={`chapter-${chapter.slug}-audio`} controls preload="metadata" src={chapter.audioUrl}>
-                Your browser does not support the audio element.
-              </audio>
-            </div>
-          ))}
-
-          <div class="presets" role="group" aria-label="Mile marker stations">
-            {stations.map((station, i) => (
-              <button
-                type="button"
-                class={i === 0 ? 'preset is-selected' : 'preset'}
-                data-station={i}
-                aria-pressed={i === 0 ? 'true' : 'false'}
-                aria-label={`${station.mm} ${station.presetName} — ${station.title}, ${station.status.charAt(0).toLowerCase()}${station.status.slice(1)}`}
-              >
-                <span class="preset-mm">{station.mm}</span>
-                <span class="preset-name">{station.presetName}</span>
-              </button>
-            ))}
-          </div>
-
-          <div class="grille" aria-hidden="true"></div>
+        <!-- ——— The journey ———
+             The chapters as stops on one road. Released stops carry their
+             real player; staged stops carry their honest opening date
+             and nothing that pretends to play. -->
+        <div class="journey-head">
+          <h2>The chapters</h2>
+          <span class="onair" id="onair-lamp"><span class="onair-dot" aria-hidden="true"></span>On Air</span>
         </div>
+        <p class="journey-intro">The show tells Carlos's story in chapters, in the order it happened.</p>
+
+        <ol class="road">
+          {stops.map((stop) => (
+            <li class={stop.audioUrl ? 'stop is-open' : 'stop is-staged'}>
+              <div class="stop-marker" aria-hidden="true"><span class="stop-node"></span></div>
+              <div class="stop-body">
+                <p class="stop-meta">
+                  <span class="stop-mm">{stop.mm}</span>
+                  <span class="stop-status">{stop.status}</span>
+                  {stop.duration && <span class="stop-duration">{stop.duration}</span>}
+                </p>
+                <h3 class="stop-title">{stop.title}</h3>
+                {stop.description && <p class="stop-desc">{stop.description}</p>}
+                {stop.audioUrl && (
+                  <div class="stop-player">
+                    <audio controls preload="metadata" src={stop.audioUrl} aria-label={`${stop.title} — audio player`}>
+                      Your browser does not support the audio element.
+                    </audio>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
 
         <div class="card">
           <h2>Listen on</h2>
@@ -146,6 +168,16 @@ const dialTicks = stations.map((station, i) => ({
             <li><a href="https://podcasts.apple.com/us/podcast/id6844876332" target="_blank" rel="noopener noreferrer">Apple Podcasts →</a></li>
             <li><a href="https://music.amazon.com/podcasts/18a969df-24ba-46c4-9718-a2f7689dee6f" target="_blank" rel="noopener noreferrer">Amazon Music →</a></li>
             <li><a href="https://pca.st/e68eay7d" target="_blank" rel="noopener noreferrer">Pocket Casts →</a></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Stay a little longer</h2>
+          <ul class="doors">
+            <li><a href="/about">Read the story</a> — the moment this place began.</li>
+            <li><a href="/chapel">The Chapel</a> — leave an anonymous reflection and read others who have stood here. The lyric-making Chapel is open too: <a href="/chapel/song">turn feelings into a song</a>.</li>
+            <li><a href="/journal">Journal</a> — reflections for the nights you feel alone.</li>
+            <li><a href="/resources">Resources</a> — grounding tools and support for right now, and for tonight.</li>
           </ul>
         </div>
 
@@ -162,120 +194,121 @@ const dialTicks = stations.map((station, i) => ({
           <h2>The music</h2>
           <p>The <em>Healing Trauma Through AI Music</em> series grew out of this same place. <a href="https://soundcloud.com/carlos-cabrales-iii/sets/healing-trauma-through-ai" target="_blank" rel="noopener noreferrer">Listen on SoundCloud →</a></p>
         </div>
+
       </div>
     </section>
 
     <NewsletterSignup />
   </div>
 
-  <script define:vars={{ stations }}>
-    // The Night Road Radio: preset buttons tune the dial. Selecting a
-    // station moves the needle and updates the readout (an aria-live
-    // region, so the change is announced). Locked stations carry no
-    // audio — the readout is all they honestly have until they open.
-    const needle = document.getElementById('dial-needle');
-    const mmEl = document.getElementById('readout-mm');
-    const titleEl = document.getElementById('readout-title');
-    const statusEl = document.getElementById('readout-status');
-    const buttons = [...document.querySelectorAll('.preset')];
-    function selectStation(i) {
-      const station = stations[i];
-      buttons.forEach((button, j) => {
-        button.classList.toggle('is-selected', j === i);
-        button.setAttribute('aria-pressed', j === i ? 'true' : 'false');
-      });
-      if (needle) needle.style.left = `${(i / (stations.length - 1)) * 100}%`;
-      if (mmEl) mmEl.textContent = station.mm;
-      if (titleEl) titleEl.textContent = station.title;
-      if (statusEl) statusEl.textContent = station.status;
-    }
-    buttons.forEach((button, i) => button.addEventListener('click', () => selectStation(i)));
-
-    // The ON AIR lamp lights only while real audio is actually playing
-    // (a station's player exists only once that station goes live:
-    // Chapter Zero's, and each released chapter's).
+  <script>
+    // One voice at a time: starting any player pauses the others, and the
+    // ON AIR lamp lights only while real audio is actually playing —
+    // the same honesty rule the radio unit kept.
     const lamp = document.getElementById('onair-lamp');
-    const players = [...document.querySelectorAll('.radio audio')];
-    if (lamp && players.length) {
-      const syncLamp = () => lamp.classList.toggle('is-live', players.some((player) => !player.paused && !player.ended));
-      players.forEach((player) => {
-        player.addEventListener('play', syncLamp);
-        player.addEventListener('pause', syncLamp);
-        player.addEventListener('ended', syncLamp);
+    const players = [...document.querySelectorAll('.night-road audio')];
+    players.forEach((player) => {
+      player.addEventListener('play', () => {
+        players.forEach((other) => {
+          if (other !== player && !other.paused) other.pause();
+        });
+        if (lamp) lamp.classList.add('is-live');
       });
-    }
+      const syncLamp = () => {
+        if (lamp) lamp.classList.toggle('is-live', players.some((p) => !p.paused && !p.ended));
+      };
+      player.addEventListener('pause', syncLamp);
+      player.addEventListener('ended', syncLamp);
+    });
   </script>
 
   <style>
-    .wayline { margin: 2.5rem auto 0.5rem; }
-
-    /* The show's canonical cover (Carlos's ruling, 2026-12-01): the dusk
-       valley-road artwork, same treatment family as the home hero image. */
-    .podcast-cover {
-      display: block;
-      width: min(300px, 78%);
-      height: auto;
-      margin: 2rem auto 0.5rem;
-      border-radius: 28px;
-      box-shadow: 0 0 60px rgba(207, 46, 79, 0.25);
-    }
-
-    /* ——— The Night Road — this page's own theme ———
-       A quiet listening room on a night road: a deepened ground, the wayline
-       grown into a road, the chapters as its mile markers. Page-scoped only;
-       the crisis strip and crisis block live in the Layout, outside this
-       ground, and are untouched. Tokens are the site's Nightshift set; the
-       rose pairings follow the established discipline (#cf2e4f carries the
-       gradient's deep end, #ef6a87 is the lit accent on dark). */
+    /* ——— The Night Road ground (kept from the live page) ——— */
     .night-road {
       background:
         radial-gradient(90rem 32rem at 50% -8rem, rgba(239, 106, 135, 0.06), transparent 60%),
         linear-gradient(180deg, #07070d 0%, var(--bg) 88%);
     }
 
-    /* The listening console — a status instrument, not a player. There is no
-       audio yet, so it carries no controls: the show's first episode block
-       and its status readout, nothing that pretends to play. */
-    .console {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(180deg, var(--surface-2), var(--surface));
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 1.75rem 1.75rem 1.5rem;
-      margin-top: 2.5rem;
-    }
-    .console::before {
-      content: '';
+    /* ——— The front door ——— */
+    .hero { position: relative; padding: 3.5rem 0 3rem; text-align: center; overflow: hidden; }
+    .hero-glow {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, rgba(207, 46, 79, 0.55) 30%, rgba(239, 106, 135, 0.85) 62%, transparent);
+      inset: 0;
+      background: radial-gradient(ellipse 62% 44% at 50% 30%, rgba(207, 46, 79, 0.22), rgba(207, 46, 79, 0.06) 55%, transparent 75%);
+      pointer-events: none;
     }
-    .console h2 { margin-top: 0; }
-    .console .status {
-      display: flex;
-      align-items: baseline;
-      gap: 0.625rem;
-      border-top: 1px dashed rgba(255, 255, 255, 0.16);
-      padding-top: 1rem;
-      margin: 1.25rem 0 0;
-      font-size: 0.9375rem;
-    }
-    .console .status::before {
-      content: '';
-      flex: none;
-      width: 7px;
-      height: 7px;
+    .hero-inner { position: relative; }
+    .hero-portrait {
+      width: min(220px, 56vw);
+      height: auto;
+      aspect-ratio: 1;
+      object-fit: cover;
       border-radius: 50%;
-      background: var(--accent-tint);
-      box-shadow: 0 0 8px 2px rgba(239, 106, 135, 0.45);
-      transform: translateY(-1px);
+      display: block;
+      margin: 0 auto 1.75rem;
+      border: 2px solid rgba(239, 106, 135, 0.45);
+      box-shadow: 0 0 70px rgba(207, 46, 79, 0.35);
     }
+    .hero-eyebrow {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-tint);
+      margin: 0 0 1rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.5rem, 8vw, 3.75rem);
+      margin: 0 0 0.75rem;
+    }
+    .hero-es {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.375rem;
+      color: var(--text);
+      margin: 0 0 1.5rem;
+    }
+    .hero-line { font-size: 1.1875rem; font-weight: 300; color: var(--muted); margin: 0 0 0.375rem; }
+    .hero-voice { margin: 2.5rem auto 0; max-width: 21rem; }
+    .hero-voice video {
+      width: 100%;
+      display: block;
+      border-radius: var(--radius-md);
+      background: #000;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .hero-voice-caption { font-size: 0.9375rem; color: var(--muted); margin: 0.75rem 0 0; }
+    .hero-words {
+      margin: 2.75rem auto 0;
+      max-width: 34rem;
+      padding: 0;
+      border: 0;
+    }
+    .hero-words p {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(1.375rem, 4.5vw, 1.625rem);
+      line-height: 1.45;
+      color: var(--text);
+      margin: 0 0 0.5rem;
+    }
+    .hero-doors { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin: 2.5rem 0 2.75rem; }
+    .door-link {
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0.625rem 1.375rem; border: 1px solid var(--border); border-radius: 9999px;
+      color: var(--text); text-decoration: none; font-size: 0.9375rem;
+    }
+    .door-link:hover { background: var(--surface); }
+    /* The primary door carries white on #cf2e4f — the fleet's contrast-safe
+       accent pairing (5.05:1). */
+    .door-link-primary { background: var(--accent-strong-bg); border-color: var(--accent-strong-bg); font-weight: 600; }
+    .door-link-primary:hover { background: var(--accent-strong-bg); }
+    .wayline { margin: 0 auto; }
 
-    /* Themed cards — the rest of the page reads as one designed place. */
+    /* ——— Section rhythm ——— */
+    .section { padding-top: 1rem; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -284,51 +317,57 @@ const dialTicks = stations.map((station, i) => ({
       margin-top: 2.5rem;
     }
     .card h2 { margin-top: 0; }
+    .card p { color: var(--muted); font-weight: 300; font-size: 1.0625rem; line-height: 1.7; }
+    .card p strong { color: var(--text); }
     .card p:last-child { margin-bottom: 0; }
 
-    /* The Listen-on directory links — plain rows, full-height tap targets. */
-    .listen-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
-    .listen-on a { display: flex; align-items: center; min-height: 44px; }
-
-    /* ——— The Night Road Radio ———
-       The chapters as a night-drive car radio: a deep unit with a glowing
-       dial, the wayline laid horizontal as its scale, mile markers for
-       stations, a readout window, and preset buttons you actually press.
-       The ON AIR lamp is dark until real audio plays — nothing on this
-       unit pretends. Nightshift tokens only; the rose pairings follow the
-       established discipline (#cf2e4f deep end, #ef6a87 lit accent). */
-    .radio {
+    /* ——— Start Here console (kept, now with a real player) ——— */
+    .console {
       position: relative;
       overflow: hidden;
-      margin-top: 2rem;
-      background: linear-gradient(180deg, #10101e 0%, #0a0a14 72%);
+      background: linear-gradient(180deg, var(--surface-2), var(--surface));
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 1.5rem 1.5rem 1.25rem;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.35);
+      border-radius: var(--radius-md);
+      padding: 1.75rem 1.75rem 1.5rem;
+      margin-top: 1.5rem;
     }
-    .radio::before {
+    .console::before {
       content: '';
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       height: 2px;
       background: linear-gradient(90deg, transparent, rgba(207, 46, 79, 0.55) 30%, rgba(239, 106, 135, 0.85) 62%, transparent);
     }
-    .radio-top {
+    .console-kicker {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent-tint);
+      margin: 0 0 0.75rem;
+    }
+    .console-title { font-family: var(--font-serif); font-size: clamp(1.75rem, 5vw, 2.25rem); line-height: 1.2; margin: 0 0 0.5rem; }
+    .console-meta { font-size: 0.9375rem; color: var(--muted); margin: 0 0 1.25rem; }
+    .console p { color: var(--muted); font-weight: 300; font-size: 1.0625rem; line-height: 1.7; }
+    .console-player { margin: 1.5rem 0 1.25rem; }
+    .console-player audio { width: 100%; }
+    .console-note {
+      border-top: 1px dashed rgba(255, 255, 255, 0.16);
+      padding-top: 1rem;
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+
+    /* ——— The journey ——— */
+    .journey-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
+      margin-top: 3.5rem;
     }
-    .radio-plate {
-      font-size: 0.8125rem;
-      font-weight: 600;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: var(--text);
-    }
+    .journey-head h2 { margin: 0; }
+    .journey-intro { color: var(--muted); font-weight: 300; font-size: 1.0625rem; line-height: 1.7; margin: 0.75rem 0 0; }
     .onair {
       display: inline-flex;
       align-items: center;
@@ -342,177 +381,84 @@ const dialTicks = stations.map((station, i) => ({
       border-radius: 999px;
       padding: 0.4375rem 0.875rem;
     }
-    .onair-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.18);
-    }
+    .onair-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
     .onair.is-live { color: var(--accent-tint); border-color: rgba(239, 106, 135, 0.5); }
-    .onair.is-live .onair-dot {
-      background: var(--accent-tint);
-      box-shadow: 0 0 10px 3px rgba(239, 106, 135, 0.55);
-    }
+    .onair.is-live .onair-dot { background: var(--accent-tint); box-shadow: 0 0 10px 3px rgba(239, 106, 135, 0.55); }
 
-    /* The dial — the wayline laid flat. Ticks are the mile markers; the
-       needle is the light you travel with. Decorative: the presets below
-       carry the same information for every visitor. */
-    .road-label {
-      font-size: 0.8125rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin: 0 0 0.25rem;
-    }
-    .dial { margin-top: 1.375rem; }
-    .dial-scale {
-      position: relative;
-      height: 3.25rem;
-      margin: 0 1rem;
-    }
-    .dial-scale::before {
+    /* The road: one lit path down the page; released stops glow,
+       staged stops wait dimmer — the difference is carried in words
+       (Open now / Opens …) as well as light, never color alone. */
+    .road { list-style: none; margin: 2.5rem 0 0; padding: 0; }
+    .stop { position: relative; display: flex; gap: 1.25rem; padding-bottom: 2.75rem; }
+    .stop:last-child { padding-bottom: 0.5rem; }
+    .stop-marker { position: relative; flex: none; width: 14px; display: flex; justify-content: center; }
+    .stop-marker::before {
       content: '';
       position: absolute;
-      left: 0;
-      right: 0;
-      top: 9px;
-      height: 2px;
-      background: linear-gradient(90deg, rgba(239, 106, 135, 0.9), rgba(207, 46, 79, 0.45) 55%, rgba(207, 46, 79, 0.15) 88%, rgba(207, 46, 79, 0.05));
-    }
-    .dial-tick {
-      position: absolute;
-      top: 0;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.6875rem;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .dial-tick i {
+      top: 22px;
+      bottom: -4px;
       width: 2px;
-      height: 10px;
-      background: rgba(239, 106, 135, 0.55);
+      background: linear-gradient(180deg, rgba(239, 106, 135, 0.5), rgba(207, 46, 79, 0.18));
     }
-    .dial-needle {
-      position: absolute;
-      top: -5px;
-      left: 0;
-      transform: translateX(-50%);
-      width: 3px;
-      height: 32px;
-      border-radius: 2px;
-      background: var(--accent-tint);
-      box-shadow: 0 0 10px 2px rgba(239, 106, 135, 0.6);
+    .stop:last-child .stop-marker::before { display: none; }
+    .stop-node {
+      position: relative;
       z-index: 1;
-    }
-
-    /* The readout — a lit window in the unit's face. What it says is all
-       a locked station honestly has: its name and the day it opens. */
-    .readout {
-      margin-top: 1rem;
-      background:
-        radial-gradient(24rem 8rem at 85% -30%, rgba(239, 106, 135, 0.09), transparent 60%),
-        linear-gradient(180deg, var(--surface-2), var(--surface));
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.125rem 1.25rem 1.25rem;
-      box-shadow: inset 0 0 24px rgba(207, 46, 79, 0.07);
-    }
-    .readout-mm {
-      margin: 0;
-      font-size: 0.75rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .readout-title {
-      font-family: var(--font-serif);
-      font-size: clamp(1.5rem, 5.5vw, 2rem);
-      line-height: 1.2;
-      color: var(--text);
-      margin: 0.3125rem 0 0.4375rem;
-    }
-    .readout-status {
-      display: flex;
-      align-items: baseline;
-      gap: 0.625rem;
-      margin: 0;
-      font-size: 0.9375rem;
-      color: var(--accent-tint);
-    }
-    .readout-status::before {
-      content: '';
-      flex: none;
-      width: 7px;
-      height: 7px;
+      width: 13px;
+      height: 13px;
+      margin-top: 8px;
       border-radius: 50%;
       background: var(--accent-tint);
-      box-shadow: 0 0 8px 2px rgba(239, 106, 135, 0.45);
-      transform: translateY(-1px);
+      box-shadow: 0 0 12px 3px rgba(239, 106, 135, 0.5);
     }
-
-    /* Station players — each rendered only when its station is live
-       (Chapter Zero live, or a chapter released with an audio URL). */
-    .radio-player { margin-top: 1rem; }
-    .radio-player audio { width: 100%; }
-
-    /* The presets — real buttons, one per mile marker. */
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 0.5rem;
-      margin-top: 1.25rem;
+    .stop.is-staged .stop-node {
+      background: transparent;
+      border: 2px solid rgba(239, 106, 135, 0.55);
+      box-shadow: none;
     }
-    .preset {
+    .stop-body { flex: 1; min-width: 0; }
+    .stop-meta {
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.1875rem;
-      min-height: 3.75rem;
-      padding: 0.625rem 0.25rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      font-family: inherit;
-      cursor: pointer;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.375rem 1rem;
+      margin: 0 0 0.375rem;
+      font-size: 0.8125rem;
     }
-    .preset:hover { border-color: rgba(239, 106, 135, 0.45); }
-    .preset:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-    .preset-mm { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; }
-    .preset-name { font-size: 0.625rem; line-height: 1.3; color: var(--muted); text-align: center; }
-    .preset.is-selected {
-      background: linear-gradient(180deg, var(--surface-2), var(--surface));
-      border-color: rgba(239, 106, 135, 0.65);
-      box-shadow: inset 0 0 0 1px rgba(239, 106, 135, 0.25), 0 0 14px rgba(207, 46, 79, 0.25);
-    }
-    .preset.is-selected .preset-name { color: var(--text); }
+    .stop-mm { font-weight: 600; letter-spacing: 0.18em; color: var(--text); }
+    .stop-status { color: var(--accent-tint); letter-spacing: 0.06em; }
+    .stop.is-staged .stop-status { color: var(--muted); }
+    .stop-duration { color: var(--muted); }
+    .stop-title { font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.5rem; }
+    .stop.is-staged .stop-title { color: var(--muted); }
+    .stop-desc { color: var(--muted); font-weight: 300; font-size: 1.0625rem; line-height: 1.7; margin: 0; max-width: 36rem; }
+    .stop-player { margin-top: 1rem; max-width: 36rem; }
+    .stop-player audio { width: 100%; }
 
-    /* The speaker grille — texture only, the bottom of the unit's face. */
-    .grille {
-      margin-top: 1.25rem;
-      height: 2.25rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 0 0 8px 8px;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.6px);
-      background-size: 9px 9px;
-      background-position: center;
+    /* ——— Listen-on + doors ——— */
+    .listen-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+    .listen-on a { display: flex; align-items: center; min-height: 44px; font-size: 1.0625rem; }
+    .doors { list-style: none; margin: 0; padding: 0; }
+    .doors li {
+      color: var(--muted);
+      font-weight: 300;
+      font-size: 1.0625rem;
+      line-height: 1.7;
+      padding: 0.875rem 0;
+      border-top: 1px solid var(--border);
+    }
+    .doors li:first-child { border-top: 0; padding-top: 0; }
+    .doors li:last-child { padding-bottom: 0; }
+    .doors a { font-weight: 600; }
+
+    @media (max-width: 480px) {
+      .hero { padding: 2.75rem 0 2.25rem; }
+      .card, .console { padding: 1.375rem 1.25rem; }
+      .stop { gap: 1rem; }
+      .stop-title { font-size: 1.375rem; }
     }
 
-    @media (max-width: 640px) {
-      .radio { padding: 1.25rem 1rem 1rem; }
-      .presets { grid-template-columns: repeat(4, 1fr); }
-    }
-
-    /* Motion only for visitors who allow it: the needle glides between
-       stations, and a live ON AIR lamp breathes slowly. */
     @media (prefers-reduced-motion: no-preference) {
-      .dial-needle { transition: left 0.6s ease; }
       .onair.is-live .onair-dot { animation: node-pulse 5s ease-in-out infinite; }
       @keyframes node-pulse {
         0%, 100% { box-shadow: 0 0 8px 2px rgba(239, 106, 135, 0.35); }
