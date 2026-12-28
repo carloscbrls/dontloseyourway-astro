@@ -56,10 +56,10 @@ export const chapters = [
     numberWord: 'Four',
     title: 'The Breaking Point',
     slug: 'the-breaking-point',
-    status: 'staged',
+    status: 'released',
     releaseDate: '2026-12-28',
-    audioUrl: null,
-    duration: '10:28',
+    audioUrl: 'https://media.transistor.fm/3146716a/0eec909f.mp3',
+    duration: '10:27',
     description:
       'The night everything broke; the ward; the moment the story could have ended.',
   },
@@ -111,3 +111,4 @@ export function statusTextFor(chapter) {
   const opens = opensTextFor(chapter);
   return `Staged — ${opens.charAt(0).toLowerCase()}${opens.slice(1)}`;
 }
+
